@@ -1,0 +1,1 @@
+../../ai-specs/commands/_preconditions.md
