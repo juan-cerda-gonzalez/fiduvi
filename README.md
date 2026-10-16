@@ -141,6 +141,8 @@ Fast, read-only check: runs `npm run build` and `npm test` in `backend/`, counts
 ```
 The built-in review skill. Findings are reported via `ReportFindings` and automatically persisted to `openspec/changes/create-auth-services/review-findings.md` — this is what Gate C checks later, not the chat transcript.
 
+A review that runs in the background, or finds nothing, never calls `ReportFindings`, so nothing is persisted. Record it with `echo '[]' | node ai-specs/hooks/record-review.js [--change <name>]` (pipe the findings JSON array instead of `[]` when there are findings). See Gate C in `ai-specs/commands/_preconditions.md`.
+
 ```
 /archive create-auth-services
 ```

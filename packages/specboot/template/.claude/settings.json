@@ -9,14 +9,14 @@
             "if": "Bash(git commit *)",
             "command": "node ai-specs/hooks/gate-git.js",
             "timeout": 120,
-            "statusMessage": "Gate B: validating backend build and tests before commit..."
+            "statusMessage": "Gate B: validating build and tests before commit..."
           },
           {
             "type": "command",
             "if": "Bash(git push *)",
             "command": "node ai-specs/hooks/gate-git.js",
             "timeout": 120,
-            "statusMessage": "Gate B: validating backend build and tests before push..."
+            "statusMessage": "Gate B: validating build and tests before push..."
           }
         ]
       }

@@ -16,9 +16,7 @@ Perform a fast verification only.
 
 ## Instructions
 
-1. Confirm the current directory is the project root and contains:
-   - `openspec/`
-   - `backend/`
+1. Confirm the current directory is the project root and contains `openspec/` and at least one project folder with a `package.json`: `backend/` and/or `mobile/`.
 
 2. Run:
 
@@ -28,15 +26,15 @@ Perform a fast verification only.
 
    `openspec/changes/$ARGUMENTS/tasks.md`
 
-4. From the `backend/` directory, run only:
+4. For every project folder that exists, run only these commands from that folder (the same ones Gate B uses):
 
-   - `npm run build`
-   - `npm test`
+   - `backend/`: `npm run build` and `npm test`
+   - `mobile/`: `npm run typecheck` and `npm test`
 
 5. Count from `tasks.md`:
    - completed tasks `[x]`;
    - pending tasks `[ ]`;
-   - blocked tasks containing `BLOCKED`.
+   - blocked tasks: pending `[ ]` tasks containing `BLOCKED` (a closed `[x]` task that keeps the word `BLOCKED` in its note is not blocked).
 
 6. Do not:
    - run coverage;
@@ -58,7 +56,7 @@ Perform a fast verification only.
 Return `Ready to archive: Yes` only when:
 
 - OpenSpec reports all required artifacts complete;
-- build passes;
+- the build or typecheck of every existing project passes;
 - tests pass;
 - there are no pending or blocked tasks.
 
@@ -69,7 +67,7 @@ Otherwise return `Ready to archive: No`.
 Return no more than 7 lines:
 
 - Artifacts: pass/fail
-- Build: pass/fail
+- Build/typecheck: pass/fail per project
 - Tests: pass/fail and passed test count
 - Completed tasks: count
 - Pending tasks: count

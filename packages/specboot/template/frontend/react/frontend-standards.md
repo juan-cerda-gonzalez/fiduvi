@@ -90,25 +90,25 @@ When no frontend application exists and the approved OpenSpec change requires on
 
 ## Technology Stack
 
-The versions below define the validated baseline for new React applications.
+The technologies below define the baseline for new React applications. Versions are not pinned: always apply the latest stable version of each, except where an approved OpenSpec change requires otherwise.
 
 - New applications should use this baseline unless the project template is intentionally upgraded.
 - Existing applications must preserve their currently configured stack and versions unless an approved OpenSpec change explicitly requires a migration.
 - When baseline versions are updated, this document and the executable frontend scaffold/package configuration must be updated together.
 
 ### Core Technologies
-- **React 18.3.1**: Modern React with functional components and hooks
-- **TypeScript 4.9.5**: For type safety and better development experience
-- **Create React App 5.0.1**: Build tooling and development server
-- **React Router DOM 6.23.1**: Client-side routing and navigation
+- **React**: Modern React with functional components and hooks
+- **TypeScript**: For type safety and better development experience
+- **Create React App**: Build tooling and development server
+- **React Router DOM**: Client-side routing and navigation
 
 ### UI Framework
 
 Baseline for new applications:
 
-- **Bootstrap 5.3.3**: Responsive styling baseline.
-- **React Bootstrap 2.10.2**: React component integration for Bootstrap.
-- **React Bootstrap Icons 1.11.4**: Default icon library.
+- **Bootstrap**: Responsive styling baseline.
+- **React Bootstrap**: React component integration for Bootstrap.
+- **React Bootstrap Icons**: Default icon library.
 
 Existing applications must use their currently configured UI framework unless migration is explicitly required.
 
@@ -128,11 +128,11 @@ Do not include feature-specific dependencies in a new application unless they ar
 
 ### State Management & Data Flow
 - **React Hooks**: useState, useEffect for local state management
-- **React Beautiful DND 13.1.1**: Drag and drop functionality
+- **React Beautiful DND**: Drag and drop functionality
 - **Axios**: HTTP client for API communication
 
 ### Testing Framework
-- **Cypress 14.4.1**: End-to-end testing
+- **Cypress**: End-to-end testing
 - **Jest**: Unit testing (via Create React App)
 - **React Testing Library**: Component testing utilities
 

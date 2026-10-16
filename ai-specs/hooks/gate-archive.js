@@ -3,7 +3,7 @@ const { resolveActiveChange } = require('./lib/change-context');
 const { getUnresolvedFromLatestSection } = require('./lib/review-findings');
 
 // UserPromptSubmit hook. Only acts when the prompt is an /archive invocation.
-// Gate B: blocks if backend build or tests fail.
+// Gate B: blocks if the build, typecheck or tests of any existing project (backend/, mobile/) fail.
 // Gate C: blocks if code review was never run, or left unresolved CONFIRMED
 // findings, for the change being archived.
 let input = '';
@@ -27,7 +27,7 @@ process.stdin.on('end', () => {
   if (!buildResult.ok) {
     console.log(JSON.stringify({
       decision: 'block',
-      reason: `Gate B failed: backend build or tests are not green. Fix them before archiving.\n\n${buildResult.summary}`,
+      reason: `Gate B failed: build, typecheck or tests are not green. Fix them before archiving.\n\n${buildResult.summary}`,
     }));
     process.exit(0);
   }
@@ -51,7 +51,7 @@ process.stdin.on('end', () => {
     if (unresolved === null) {
       console.log(JSON.stringify({
         decision: 'block',
-        reason: `Gate C failed: no /code-review findings recorded for change "${changeName}". Run /code-review before archiving.`,
+        reason: `Gate C failed: no /code-review findings recorded for change "${changeName}". Run /code-review before archiving. If it already ran in the background or found nothing, record it with: echo '[]' | node ai-specs/hooks/record-review.js --change ${changeName}`,
       }));
       process.exit(0);
     }
