@@ -5,7 +5,8 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const TEMPLATE_DIR = path.join(__dirname, '..', 'template');
-const FRONTEND_STACKS = ['react', 'vue'];
+const FRONTEND_STACKS = ['react', 'vue', 'react-native'];
+const FRONTEND_STACK_FLAGS = FRONTEND_STACKS.map((stack) => `--${stack}`).join(' or ');
 
 const cliArgs = process.argv.slice(2);
 const stackFlag = cliArgs.find(a => a.startsWith('--'));
@@ -48,7 +49,7 @@ function copyRecursive(src, dest) {
   }
 }
 
-// Picks the frontend-standards.md matching --react or --vue and places it at
+// Picks the frontend-standards.md matching the selected stack flag (see FRONTEND_STACK_FLAGS) and places it at
 // docs/frontend-standards.md. If no flag was given, does nothing (the
 // project starts without a frontend standard until one is chosen).
 function setupFrontendStandards(stack) {
@@ -254,7 +255,7 @@ function main() {
 
   const frontendStatus = stats.frontendStandards.applied
     ? `docs/frontend-standards.md (${stats.frontendStandards.stack})`
-    : 'not set (use --react or --vue)';
+    : `not set (use ${FRONTEND_STACK_FLAGS})`;
 
   console.log(`  Files copied  ${stats.copied.length}`);
   console.log(`  Symlinks      ${stats.linked.length}`);
@@ -276,11 +277,11 @@ function main() {
   }
   if (!stats.frontendStandards.applied && stats.frontendStandards.reason === 'no-flag') {
     nextSteps.push(
-      `No frontend stack selected. Re-run with --react or --vue to generate docs/frontend-standards.md (e.g. node ${path.relative(process.cwd(), __filename)} --react ${positionalArgs[0] || '.'})`
+      `No frontend stack selected. Re-run with ${FRONTEND_STACK_FLAGS} to generate docs/frontend-standards.md (e.g. node ${path.relative(process.cwd(), __filename)} --react ${positionalArgs[0] || '.'})`
     );
   } else if (!stats.frontendStandards.applied && stats.frontendStandards.reason === 'unknown-stack') {
     nextSteps.push(
-      `Unknown frontend stack "--${stats.frontendStandards.stack}". Supported: ${FRONTEND_STACKS.map(s => `--${s}`).join(', ')}`
+      `Unknown frontend stack "--${stats.frontendStandards.stack}". Supported: ${FRONTEND_STACK_FLAGS}`
     );
   }
   nextSteps.push('/enrich-us -> /new -> /apply -> /verify -> /code-review -> /archive -> /commit');

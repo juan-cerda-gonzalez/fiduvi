@@ -1,0 +1,47 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { PET_COLORS } from '../../domain/petConfig';
+import { ColorPicker } from '../ColorPicker';
+
+const MIN_TOUCH_TARGET = 44;
+
+function renderPicker(selectedColor: string = PET_COLORS[0].hex) {
+  const onSelect = jest.fn<void, [string]>();
+  render(<ColorPicker colors={PET_COLORS} selectedColor={selectedColor} onSelect={onSelect} />);
+  return { onSelect };
+}
+
+describe('ColorPicker', () => {
+  it('renders one accessible button per palette color', () => {
+    renderPicker();
+    PET_COLORS.forEach((color) => {
+      expect(screen.getByRole('button', { name: `${color.name} color` })).toBeTruthy();
+    });
+    expect(screen.getAllByRole('button')).toHaveLength(PET_COLORS.length);
+  });
+
+  it('emits the hex value of the pressed color', () => {
+    const { onSelect } = renderPicker();
+    fireEvent.press(screen.getByRole('button', { name: `${PET_COLORS[3].name} color` }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(PET_COLORS[3].hex);
+  });
+
+  it('marks only the selected color as selected', () => {
+    renderPicker(PET_COLORS[2].hex);
+    PET_COLORS.forEach((color, index) => {
+      const button = screen.getByRole('button', { name: `${color.name} color` });
+      expect(button.props.accessibilityState?.selected ?? false).toBe(index === 2);
+    });
+  });
+
+  it('keeps every touch target at least 44x44 points', () => {
+    renderPicker();
+    screen.getAllByRole('button').forEach((button) => {
+      const style = StyleSheet.flatten(button.props.style);
+      expect(style.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(style.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+    });
+  });
+});

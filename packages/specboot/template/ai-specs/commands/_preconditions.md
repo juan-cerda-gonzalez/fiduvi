@@ -18,10 +18,12 @@ Applies to: `/apply`
 
 Applies to: `/archive`, `commit` skill
 
-1. From `backend/`, run:
-   - `npm run build`
-   - `npm test`
-2. If both pass, proceed.
+1. For every project folder that exists (it must contain a `package.json`), run from that folder:
+   - `backend/`: `npm run build` and `npm test`
+   - `mobile/`: `npm run typecheck` and `npm test`
+
+   A project whose `package.json` lacks a required script, or cannot be read, fails the gate with a clear message (enforced by `ai-specs/hooks/lib/run-build-test.js`).
+2. If all pass, proceed.
 3. If either fails:
    - Do not proceed automatically.
    - Report the failure summary (do not dump full logs).
@@ -41,6 +43,17 @@ Enforced mechanically by hooks (not just this instruction):
   - the latest recorded review still has findings with `verdict: CONFIRMED` and no `outcome` set (unresolved).
 
 A finding counts as resolved once `/code-review` re-reports it with `outcome: fixed`, `skipped`, or `no_change_needed`.
+
+**Recording protocol for background and clean reviews (do this automatically):**
+
+`record-review-findings.js` only fires when `/code-review` calls `ReportFindings` in the foreground. A review that runs in the background (a forked agent), or that finds nothing, never calls it, so no `review-findings.md` is written and Gate C blocks. When a `/code-review` run finishes and `review-findings.md` was not updated:
+
+1. Pipe the review's findings to the recorder, using `[]` when the review found nothing:
+   `echo '<findings JSON array>' | node ai-specs/hooks/record-review.js [--change <name>]`
+2. Record exactly what the review reported: never invent findings, never record `[]` for a review that did not run or that failed.
+3. After fixing findings, record the re-review the same way, with `outcome` set on the resolved findings.
+
+**Hook filter note:** the `if` field of a hook in `.claude/settings.json` is best-effort and also fires for Bash commands Claude Code cannot parse (heredocs, loops). `gate-git.js` therefore re-checks that the command really contains `git commit` or `git push` and ignores everything else.
 
 If the hook blocks and the user explicitly wants to proceed anyway despite unresolved findings, set `SKIP_GATE_C=1` in the environment for that command. This is a manual, explicit escape hatch — it is never applied silently or inferred, and the hook always reports via `systemMessage` when it was used, so the bypass is visible in the transcript.
 

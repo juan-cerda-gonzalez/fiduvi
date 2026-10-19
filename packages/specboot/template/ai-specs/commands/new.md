@@ -86,6 +86,25 @@ Before creating the change:
 5. Review relevant existing specifications under `openspec/specs/`.
 6. Follow the complete workflow defined by the `openspec-propose` skill.
 
+## Branch creation
+
+After the change name is resolved and before generating any artifact, create the working branch.
+
+1. Resolve the branch name using the `Branch convention` in `openspec/config.yaml`:
+   - use the Jira issue key when one was provided;
+   - otherwise use the change name;
+   - example: `feature/VN-3878-mobile` or `feature/create-auth-services-mobile`.
+2. Run `git status --porcelain` and `git branch --show-current`.
+3. Apply these rules:
+   - if the current branch already equals the resolved branch name, reuse it and do not create anything;
+   - if the working tree has uncommitted changes, stop and ask the user how to proceed; do not stash, discard, or carry them over silently;
+   - if the current branch is the main branch, run `git pull --ff-only` and then `git checkout -b <branch>`;
+   - if the current branch is any other branch, stop and ask whether to branch from the main branch or from the current branch (stacked change); do not choose silently.
+4. If the resolved branch name already exists locally, stop and ask the user; do not overwrite or reset it.
+5. Report the base branch and the created branch in the final response.
+
+The generated `tasks.md` must treat Step 0 as a verification of this branch (for example "Verify the current branch is `<branch>`, created by `/new`") instead of a creation step.
+
 ## Clarification rules
 
 Before generating final planning artifacts, identify unresolved or ambiguous requirements.
@@ -220,6 +239,7 @@ Do not stop until all required planning artifacts are reported as complete, unle
 - Do not execute `openspec-apply-change`.
 - Do not modify Jira.
 - Do not archive the change.
+- Do not create any Git branch other than the one defined in the Branch creation section.
 - Do not create a Git commit.
 - Do not push.
 - Do not create a Pull Request.
@@ -232,6 +252,7 @@ Do not stop until all required planning artifacts are reported as complete, unle
 Report:
 
 - generated change name;
+- created or reused Git branch and its base branch;
 - source Jira issue or direct input;
 - generated artifact paths;
 - final result of:

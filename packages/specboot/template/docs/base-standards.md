@@ -81,7 +81,7 @@ When generating `tasks.md`, include the mandatory steps defined by the standards
 
 ### 6.6 Completion checklist before finalizing `tasks.md`
 
-- Step 0 branch creation is first
+- Step 0 branch verification is first
 - Mandatory steps are present and sequential
 - Mandatory labels are explicit
 - Branch name matches the convention required by the affected scope.

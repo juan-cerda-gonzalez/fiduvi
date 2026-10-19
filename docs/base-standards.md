@@ -58,7 +58,7 @@ When creating or updating OpenSpec `tasks.md` artifacts, follow these requiremen
 
 For backend changes, ensure the checklist includes these mandatory steps in order:
 
-1. **Step 0 (must be first)**: Create and switch to feature branch:
+1. **Step 0 (must be first)**: Verify the current branch is the feature branch (created by `/new`; create and switch to it only if it does not exist):
    - `feature/[ticket-id]-backend` or `feature/[change-name]-backend`
 2. **Review and update existing unit tests (MANDATORY)**
 3. **Run unit tests and verify database state (MANDATORY)**
@@ -93,7 +93,7 @@ For frontend workflows or frontend/backend integration changes:
 
 ### 6.6 Completion checklist before finalizing `tasks.md`
 
-- Step 0 branch creation is first
+- Step 0 branch verification is first
 - Mandatory steps are present and sequential
 - Mandatory labels are explicit
 - Branch name matches backend convention

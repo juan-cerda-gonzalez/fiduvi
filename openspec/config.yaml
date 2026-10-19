@@ -1,8 +1,10 @@
 schema: spec-driven
 
 context: |
-  Tech stack: TypeScript, Node.js, Express, Prisma, Domain-Driven Design (DDD)
-  Architecture: Clean Architecture with Domain, Application, and Presentation layers
+  Tech stack: TypeScript (strict), React Native, Expo, Expo Router, three.js with @react-three/fiber
+  Architecture: Feature-based mobile app in mobile/src (app/ for routes, features/<name>/ with domain, components, and rendering layers)
+  Quality gates: npm run typecheck and npm test from mobile/; device validation on physical iOS and Android devices
+  Branch convention: feature/[ticket-id]-mobile or feature/[change-name]-mobile
   We use conventional commits
   Domain: Define the business domain of this project
   All code, comments, documentation, and technical artifacts must be in English
@@ -34,8 +36,9 @@ context: |
 rules:
   _global:
     - Before creating any artifact, read and apply docs/base-standards.md
-    - For backend-related artifacts, read docs/backend-standards.md and adopt guidelines from ai-specs/agents/backend-developer.md
-    - For frontend-related artifacts, read docs/frontend-standards.md and adopt guidelines from ai-specs/agents/frontend-developer.md
+    - For mobile and frontend artifacts, read docs/frontend-standards.md and adopt guidelines from ai-specs/agents/frontend-developer.md
+    - For mobile tasks.md files, use the "Mobile (React Native / Expo) changes" structure in docs/openspec-tasks-mandatory-steps.md, including the NOT VALIDATED rule for missing devices
+    - If a backend is added later, read docs/backend-standards.md and adopt guidelines from ai-specs/agents/backend-developer.md
     - Use docs/api-spec.yml and docs/data-model.md for API and data consistency in specifications and tasks
     - Follow docs/documentation-standards.md when creating or modifying documentation
     - Follow docs/openspec-tasks-mandatory-steps.md when creating implementation tasks
