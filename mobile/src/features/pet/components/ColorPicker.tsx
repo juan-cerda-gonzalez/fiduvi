@@ -8,12 +8,15 @@ type ColorPickerProps = {
   colors: readonly PetColor[];
   selectedColor: string;
   onSelect: (hex: string) => void;
+  /** Prefix for accessibility labels, so several pickers on one screen stay distinguishable. */
+  label?: string;
 };
 
 export function ColorPicker({
   colors,
   selectedColor,
   onSelect,
+  label,
 }: ColorPickerProps): React.JSX.Element {
   return (
     <View style={styles.row}>
@@ -23,7 +26,7 @@ export function ColorPicker({
           <Pressable
             key={color.hex}
             accessibilityRole="button"
-            accessibilityLabel={`${color.name} color`}
+            accessibilityLabel={label ? `${label} ${color.name} color` : `${color.name} color`}
             accessibilityState={{ selected: isSelected }}
             onPress={() => onSelect(color.hex)}
             style={[

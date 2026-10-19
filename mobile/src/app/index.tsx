@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ColorPicker, DEFAULT_PET_CONFIG, PET_COLORS, PetCanvas } from '@/features/pet';
+import {
+  DEFAULT_SPECIES_ID,
+  PetCanvas,
+  PetCustomizationPanel,
+  createDefaultPetConfig,
+} from '@/features/pet';
 import type { PetConfig } from '@/features/pet';
 
 export default function HomeScreen(): React.JSX.Element {
-  const [config, setConfig] = useState<PetConfig>(DEFAULT_PET_CONFIG);
+  const [config, setConfig] = useState<PetConfig>(() => createDefaultPetConfig(DEFAULT_SPECIES_ID));
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.container}>
-      <PetCanvas config={config} />
-      <View style={styles.picker}>
-        <ColorPicker
-          colors={PET_COLORS}
-          selectedColor={config.bodyColor}
-          onSelect={(bodyColor) => setConfig({ ...config, bodyColor })}
-        />
+      <View style={styles.canvas}>
+        <PetCanvas config={config} />
+      </View>
+      <View style={{ paddingBottom: insets.bottom }}>
+        <PetCustomizationPanel config={config} onChange={setConfig} />
       </View>
     </View>
   );
@@ -23,5 +28,5 @@ export default function HomeScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  picker: { position: 'absolute', left: 0, right: 0, bottom: 48 },
+  canvas: { flex: 1 },
 });

@@ -55,29 +55,85 @@ npx expo-doctor
 
 **Not verified yet:** measured sustained frame rate (30 s rotation, target ≥ 30 fps), scene teardown/disposal on unmount, graphics-context-loss recovery, and everything on Android. These remain open in tasks 4.3 and 6.x.
 
+## Multi-species pet generator (change `multispecies-pet-generator`, PET-002)
+
+The pet is built from programmatic Three.js primitives (sphere, cone, cylinder); there are no GLB assets. Two species exist: **wolf** and **fox**.
+
+`PetConfig` (pure data, `domain/petConfig.ts`):
+
+| Field | Values |
+|---|---|
+| `speciesId` | `'wolf'` \| `'fox'` |
+| `bodyColor` | hex string from the shared `PET_COLORS` palette |
+| `eyeColor` | hex string from the same `PET_COLORS` palette |
+| `eyeSize` | `'normal'` \| `'large'` |
+| `earSize` | `'small'` \| `'large'` (relative to each species' ear proportion) |
+
+Behavior:
+
+- Species defaults live in `PET_SPECIES` (`domain/petSpecies.ts`): wolf starts with a Blue body and Yellow eyes, fox with an Orange body and Green eyes. Defaults apply only to the initial config and to validation fallbacks.
+- `switchSpecies(config, speciesId)` changes only the species and keeps every customization.
+- `validatePetConfig(input: unknown)` returns a complete normalized config plus the issues found, and never throws. `PetCanvas` normalizes its config with it and warns about issues only in development (`__DEV__`).
+- Color and size changes update existing materials and mesh scales in place; no geometry or material is created or disposed. A species model creates its geometries and materials once and disposes them on unmount (`useDisposable`). The canvas is never remounted when options change.
+- The initial view is a three-quarter yaw (0.6 rad) so muzzle, ears and tail are visible before the first drag.
+- The pet configuration is not persisted, so `docs/data-model.md` has no entry for `PetConfig`.
+
+### Adding a species
+
+1. Add its id to `SPECIES_IDS` and a definition to `PET_SPECIES` in `domain/petSpecies.ts` (defaults, supported option values, proportions, fixed accent colors).
+2. Create `rendering/species/<Name>Model.tsx`, usually a thin wrapper around `ProceduralPetModel` with the new definition.
+3. Register it in `rendering/speciesModelRegistry.ts`.
+
+`PetScene` and `PetCanvas` do not change; tests fail if a defined species has no registered model, or if either file imports `rendering/species/` or names a species.
+
+### PET-002 validation evidence
+
+| Platform | Runtime | Result |
+|---|---|---|
+| Automated | Jest (jest-expo), 124 tests | PASS: domain contracts, validation, species switching, registry, layout, resource disposal, UI components, architecture boundaries |
+| Static | `npx tsc --noEmit`, `npx expo lint`, `npx expo install --check`, `npx expo-doctor` | PASS (2026-10-19; `three` still pinned to 0.170.0, no dependency added) |
+| Web (development only) | Expo web, headless Chromium, 390x844 viewport | PASS: wolf and fox render, species switching, body and eye color, eye size and ear size apply to both species, customization is kept across a switch, no console errors. Visual review: muzzle, ears and tail differ between species. Does NOT count as device validation |
+| E2E | none | Maestro and Detox are not configured in this project, so there is no automated end-to-end flow; device validation is the end-to-end evidence |
+| iOS (Expo) | physical device, 2026-10-19, reported by the user | Reported working well in Expo. Device model, OS version, runtime (Expo Go or development build) and the itemized checks of task 7.1 were not provided, so this is a general confirmation, not a complete record |
+| Frame rate | iOS | **NOT MEASURED**: no 30 s sustained-rate measurement was taken; the user reported it works well, which is a subjective observation only |
+| Android | none | **NOT VALIDATED**: no physical Android device is available; risk accepted by the user on 2026-10-19. No Android result is reported as passed |
+
 ## Architecture
 
 ```text
 src/features/pet/
-├── domain/petConfig.ts          # PetConfig, approved palette, validation (pure TypeScript)
-├── rendering/                   # Canvas, scene, placeholder pet, rotation (three / R3F)
-│   ├── PetCanvas.tsx            # Canvas + gesture + render loop paused when the app is inactive
-│   ├── PetScene.tsx             # lights + pet, driven by props (PetConfig, PetRotation)
-│   ├── PlaceholderPet.tsx       # body, eyes, ears built from primitives
-│   ├── petRotation.ts           # mutable rotation state (Y rotation, X tilt clamped)
-│   └── usePetRotation.ts        # pan gesture (react-native-gesture-handler)
-├── components/ColorPicker.tsx   # UI only, 44x44 pt accessible swatches
-└── index.ts                     # public API of the module
+├── domain/                          # pure TypeScript, no three / react-native
+│   ├── petConfig.ts                 # PetConfig, createDefaultPetConfig, switchSpecies
+│   ├── petPalette.ts                # PET_COLORS (body and eyes), hex validation
+│   ├── petSpecies.ts                # species ids, option values, PET_SPECIES definitions
+│   └── petConfigValidation.ts       # validatePetConfig (normalization + issues)
+├── rendering/                       # Canvas, scene, models (three / R3F)
+│   ├── PetCanvas.tsx                # Canvas + gesture + render loop paused when the app is inactive
+│   ├── PetScene.tsx                 # lights + display group, driven by props (PetConfig, PetRotation)
+│   ├── PetModel.tsx                 # resolves the species model through the registry
+│   ├── speciesModelRegistry.ts      # speciesId -> model component (extension point)
+│   ├── species/                     # WolfModel, FoxModel (thin wrappers over ProceduralPetModel)
+│   ├── parts/                       # shared PetBody, PetHead, PetEar, PetEye, PetLeg, PetTail, PetChest
+│   │   └── petResources.ts          # unit geometries and materials, created once, color updated in place
+│   ├── petLayout.ts                 # pure part transforms from species proportions and size options
+│   ├── useDisposable.ts             # creates a resource once and disposes it on unmount
+│   ├── petRotation.ts               # mutable rotation state (Y rotation, X tilt clamped, initial yaw)
+│   └── usePetRotation.ts            # pan gesture (react-native-gesture-handler)
+├── components/                      # UI only, 44x44 pt accessible controls
+│   ├── PetCustomizationPanel.tsx    # species, body color, eye color, eye size, ear size
+│   ├── SpeciesSelector.tsx, OptionToggle.tsx, SegmentedControl.tsx, ColorPicker.tsx
+└── index.ts                         # public API of the module
 ```
 
 Boundary rules (enforced by `src/features/pet/__tests__/architectureBoundaries.test.ts`):
 
 - `domain/` MUST NOT import `three` or `react-native`.
 - `rendering/` MUST NOT import storage, services, store, API or business-logic modules; it receives everything through props.
+- `PetScene.tsx` and `PetCanvas.tsx` MUST NOT import `rendering/species/` or name a species id.
 
 ## Extension points (not implemented yet)
 
-- **GLB models:** replace `PlaceholderPet` with a component exposing the same props (`bodyColor`). Define the asset contract (rig, naming, skinning, animation clips) first. When bundling `.glb` files, merge Metro `assetExts` with the Expo defaults instead of overwriting them.
+- **GLB models:** register a GLB-based component under an existing or new species id in `speciesModelRegistry.ts`; it must accept `{ config: PetConfig }`. Define the asset contract (rig, naming, skinning, animation clips) first. When bundling `.glb` files, merge Metro `assetExts` with the Expo defaults instead of overwriting them.
 - **Animations, accessories, evolutions:** extend `PetConfig` in `domain/` and consume it in `rendering/`.
 - Rotation is applied through a mutable object read in `useFrame`, never through per-frame React state.
 

@@ -7,10 +7,15 @@ export const MAX_TILT_RADIANS = 0.5;
  * gestures update it many times per second without triggering re-renders.
  */
 export class PetRotation {
-  y = 0;
+  y: number;
   x = 0;
-  private startY = 0;
+  private startY: number;
   private startX = 0;
+
+  constructor(initialY = 0) {
+    this.y = initialY;
+    this.startY = initialY;
+  }
 
   begin(): void {
     this.startY = this.y;

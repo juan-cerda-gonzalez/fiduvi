@@ -36,6 +36,41 @@ describe('ColorPicker', () => {
     });
   });
 
+  it('prefixes the accessibility labels with the optional label', () => {
+    render(
+      <ColorPicker
+        label="Eye"
+        colors={PET_COLORS}
+        selectedColor={PET_COLORS[0].hex}
+        onSelect={jest.fn()}
+      />,
+    );
+    PET_COLORS.forEach((color) => {
+      expect(screen.getByRole('button', { name: `Eye ${color.name} color` })).toBeTruthy();
+    });
+  });
+
+  it('keeps body and eye pickers distinguishable when both are displayed', () => {
+    render(
+      <>
+        <ColorPicker
+          label="Body"
+          colors={PET_COLORS}
+          selectedColor={PET_COLORS[0].hex}
+          onSelect={jest.fn()}
+        />
+        <ColorPicker
+          label="Eye"
+          colors={PET_COLORS}
+          selectedColor={PET_COLORS[1].hex}
+          onSelect={jest.fn()}
+        />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Body Coral color' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Eye Coral color' })).toBeTruthy();
+  });
+
   it('keeps every touch target at least 44x44 points', () => {
     renderPicker();
     screen.getAllByRole('button').forEach((button) => {

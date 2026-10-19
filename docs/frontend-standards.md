@@ -393,6 +393,15 @@ Evidence from the OpenSpec change `init-project` (2026-10-15). Details and comma
 | Android | none | same | **NOT VALIDATED** (no physical device) |
 | Web | headless browser | same | Development only; does not count as device validation |
 
+Evidence from the OpenSpec change `multispecies-pet-generator` (PET-002, 2026-10-19). No dependency was added; versions are unchanged (`three` **0.170.0**, `@react-three/fiber` 9.8.2, `expo-gl` ~57.0.2). Details live in `mobile/README.md`.
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest, 124 tests; `tsc`, `expo lint`, `expo install --check`, `expo-doctor` | PASS: species switching, validation, registry, resource disposal and boundary rules covered |
+| Web | headless Chromium, 390x844 | Development only: wolf and fox render and every customization option applies; does not count as device validation |
+| iOS | Expo, physical device (model, OS and runtime not provided) | Reported working well by the user; itemized checks not recorded. Sustained frame rate **NOT MEASURED** |
+| Android | none | **NOT VALIDATED** (no physical device; risk accepted by the user) |
+
 Constraints recorded from this evidence:
 - **Pin `three` to an exact, device-verified version.** `three@0.186.1` failed on iOS in Expo Go at module load (`TypeError: undefined is not a function`), which also broke `@react-three/fiber/native`. Upgrade only after re-validating on a physical device.
 - iOS validation used **Expo Go** instead of a development build (approved risk for this change). Sustained frame rate, background/foreground recovery and scene teardown were not yet measured; this stack is **not fully validated** until those results and an Android device result are recorded.

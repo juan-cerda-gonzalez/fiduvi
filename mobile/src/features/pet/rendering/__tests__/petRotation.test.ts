@@ -7,6 +7,14 @@ describe('PetRotation', () => {
     expect(rotation.x).toBe(0);
   });
 
+  it('starts at the given initial yaw and continues dragging from it', () => {
+    const rotation = new PetRotation(0.6);
+    expect(rotation.y).toBe(0.6);
+    rotation.begin();
+    rotation.update(100, 0);
+    expect(rotation.y).toBeCloseTo(1.6);
+  });
+
   it('rotates around Y following the horizontal drag distance', () => {
     const rotation = new PetRotation();
     rotation.begin();
