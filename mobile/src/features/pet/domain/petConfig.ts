@@ -1,25 +1,38 @@
-export type PetColor = {
-  readonly name: string;
-  readonly hex: string;
-};
+import { PET_SPECIES } from './petSpecies';
+import type { EarSize, EyeSize, SpeciesId } from './petSpecies';
+
+export { PET_COLORS, isPetColor } from './petPalette';
+export type { PetColor } from './petPalette';
 
 export type PetConfig = {
+  readonly speciesId: SpeciesId;
   readonly bodyColor: string;
+  readonly eyeColor: string;
+  readonly eyeSize: EyeSize;
+  readonly earSize: EarSize;
 };
 
-export const PET_COLORS: readonly PetColor[] = [
-  { name: 'Coral', hex: '#FF6B6B' },
-  { name: 'Orange', hex: '#FF9F43' },
-  { name: 'Yellow', hex: '#FECA57' },
-  { name: 'Green', hex: '#1DD1A1' },
-  { name: 'Blue', hex: '#54A0FF' },
-  { name: 'Purple', hex: '#A55EEA' },
-];
+export const DEFAULT_SPECIES_ID: SpeciesId = 'wolf';
 
-export const DEFAULT_PET_CONFIG: PetConfig = {
-  bodyColor: PET_COLORS[0].hex,
-};
+export function createDefaultPetConfig(speciesId: SpeciesId): PetConfig {
+  return { speciesId, ...PET_SPECIES[speciesId].defaults };
+}
 
-export function isPetColor(value: string): boolean {
-  return PET_COLORS.some((color) => color.hex === value);
+/**
+ * Returns the configuration for another species. Only the species id changes; every
+ * customization is kept, except a value the target species does not support, which falls
+ * back to the target species default for that option only.
+ */
+export function switchSpecies(config: PetConfig, targetSpeciesId: SpeciesId): PetConfig {
+  const target = PET_SPECIES[targetSpeciesId];
+  return {
+    ...config,
+    speciesId: targetSpeciesId,
+    eyeSize: target.supported.eyeSize.includes(config.eyeSize)
+      ? config.eyeSize
+      : target.defaults.eyeSize,
+    earSize: target.supported.earSize.includes(config.earSize)
+      ? config.earSize
+      : target.defaults.earSize,
+  };
 }

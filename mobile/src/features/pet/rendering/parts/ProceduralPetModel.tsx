@@ -1,0 +1,60 @@
+import type { PetConfig } from '../../domain/petConfig';
+import type { PetSpeciesDefinition } from '../../domain/petSpecies';
+import { computePetLayout } from '../petLayout';
+import { PetBody } from './PetBody';
+import { PetChest } from './PetChest';
+import { PetEar } from './PetEar';
+import { PetEye } from './PetEye';
+import { PetHead } from './PetHead';
+import { PetLeg } from './PetLeg';
+import { PetTail } from './PetTail';
+import { usePetResources } from './petResources';
+
+export type SpeciesModelProps = {
+  config: PetConfig;
+};
+
+type ProceduralPetModelProps = SpeciesModelProps & {
+  definition: PetSpeciesDefinition;
+};
+
+/**
+ * Builds a pet from the shared parts using the proportions and accent colors of one species
+ * definition. Species model components wrap it, so every species shares the same style.
+ */
+export function ProceduralPetModel({
+  config,
+  definition,
+}: ProceduralPetModelProps): React.JSX.Element {
+  const { accentColors, proportions } = definition;
+  const layout = computePetLayout(proportions, {
+    eyeSize: config.eyeSize,
+    earSize: config.earSize,
+  });
+  const resources = usePetResources({
+    bodyColor: config.bodyColor,
+    eyeColor: config.eyeColor,
+  });
+
+  return (
+    <group>
+      <PetBody resources={resources} transform={layout.body} />
+      <PetHead resources={resources} head={layout.head} muzzle={layout.muzzle} nose={layout.nose} />
+      <PetEye resources={resources} transform={layout.eyes.left} />
+      <PetEye resources={resources} transform={layout.eyes.right} />
+      <PetEar resources={resources} transform={layout.ears.left} />
+      <PetEar resources={resources} transform={layout.ears.right} />
+      {layout.legs.map((leg, index) => (
+        <PetLeg key={index} resources={resources} transform={leg} />
+      ))}
+      <PetTail resources={resources} transform={layout.tail} tipColor={accentColors.tailTip} />
+      {accentColors.chest !== undefined ? (
+        <PetChest
+          geometries={resources.geometries}
+          color={accentColors.chest}
+          transform={layout.chest}
+        />
+      ) : null}
+    </group>
+  );
+}
