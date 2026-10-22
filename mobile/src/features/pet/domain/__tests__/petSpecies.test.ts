@@ -1,5 +1,12 @@
 import { isPetColor } from '../petConfig';
-import { PET_SPECIES, SPECIES_IDS, getSpeciesDefinition, isSpeciesId } from '../petSpecies';
+import {
+  PET_SPECIES,
+  SPECIES_IDS,
+  getSpeciesDefinition,
+  hasProceduralProportions,
+  isSpeciesId,
+} from '../petSpecies';
+import type { PetSpeciesDefinition } from '../petSpecies';
 
 describe('petSpecies', () => {
   it('defines exactly the wolf and fox species', () => {
@@ -72,6 +79,26 @@ describe('petSpecies', () => {
   });
 
   it('defines the fixed light tail tip accent for the fox', () => {
-    expect(PET_SPECIES.fox.accentColors.tailTip).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(PET_SPECIES.fox.accentColors?.tailTip).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  });
+
+  describe('GLB-only definitions', () => {
+    const glbOnlyDefinition: PetSpeciesDefinition = {
+      id: 'wolf',
+      label: 'Wolf',
+      defaults: PET_SPECIES.wolf.defaults,
+      supported: PET_SPECIES.wolf.supported,
+    };
+
+    it('is valid without proportions or accent colors', () => {
+      expect(glbOnlyDefinition.defaults.eyeSize).toBe('normal');
+      expect(hasProceduralProportions(glbOnlyDefinition)).toBe(false);
+    });
+
+    it('reports proportions for the procedural wolf and fox', () => {
+      SPECIES_IDS.forEach((speciesId) =>
+        expect(hasProceduralProportions(PET_SPECIES[speciesId])).toBe(true),
+      );
+    });
   });
 });

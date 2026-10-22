@@ -45,18 +45,33 @@ export type SpeciesAccentColors = {
   readonly chest?: string;
 };
 
+/**
+ * `proportions` and `accentColors` only describe the procedural (primitive) implementation.
+ * A species backed only by a GLB model omits them: its shape and secondary colors are authored.
+ */
 export type PetSpeciesDefinition = {
   readonly id: SpeciesId;
   readonly label: string;
   readonly defaults: SpeciesDefaults;
   readonly supported: SpeciesSupportedOptions;
+  readonly proportions?: SpeciesProportions;
+  readonly accentColors?: SpeciesAccentColors;
+};
+
+export type ProceduralSpeciesDefinition = PetSpeciesDefinition & {
   readonly proportions: SpeciesProportions;
   readonly accentColors: SpeciesAccentColors;
 };
 
+export function hasProceduralProportions(
+  definition: PetSpeciesDefinition,
+): definition is ProceduralSpeciesDefinition {
+  return definition.proportions !== undefined && definition.accentColors !== undefined;
+}
+
 const [, ORANGE, YELLOW, GREEN, BLUE] = PET_COLORS.map((color) => color.hex);
 
-export const PET_SPECIES: Readonly<Record<SpeciesId, PetSpeciesDefinition>> = {
+export const PET_SPECIES: Readonly<Record<SpeciesId, ProceduralSpeciesDefinition>> = {
   wolf: {
     id: 'wolf',
     label: 'Wolf',
