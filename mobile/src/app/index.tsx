@@ -9,6 +9,7 @@ import {
   createDefaultPetConfig,
 } from '@/features/pet';
 import type { PetConfig } from '@/features/pet';
+import { DiagnosticsLink } from '@/features/pet/diagnostics/DiagnosticsLink';
 
 export default function HomeScreen(): React.JSX.Element {
   const [config, setConfig] = useState<PetConfig>(() => createDefaultPetConfig(DEFAULT_SPECIES_ID));
@@ -19,6 +20,7 @@ export default function HomeScreen(): React.JSX.Element {
       <View style={styles.canvas}>
         <PetCanvas config={config} />
       </View>
+      <DiagnosticsLink />
       <View style={{ paddingBottom: insets.bottom }}>
         <PetCustomizationPanel config={config} onChange={setConfig} />
       </View>

@@ -58,7 +58,23 @@ describe('pet feature architecture boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  describe.each(['PetScene.tsx', 'PetCanvas.tsx'])('rendering/%s', (fileName) => {
+  it('keeps rendering/glb free of species ids and species-folder imports', () => {
+    const files = listSourceFiles(path.join(PET_FEATURE_ROOT, 'rendering', 'glb'));
+    expect(files.length).toBeGreaterThan(0);
+    const violations = files.flatMap((filePath) => {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const literals = SPECIES_IDS.filter((speciesId) =>
+        new RegExp(`['"\`]${speciesId}['"\`]`).test(content),
+      ).map((speciesId) => `${path.relative(PET_FEATURE_ROOT, filePath)} refers to "${speciesId}"`);
+      const imports = listImports(filePath)
+        .filter((specifier) => SPECIES_FOLDER_IMPORT.test(specifier))
+        .map((specifier) => `${path.relative(PET_FEATURE_ROOT, filePath)} imports "${specifier}"`);
+      return [...literals, ...imports];
+    });
+    expect(violations).toEqual([]);
+  });
+
+  describe.each(['PetScene.tsx', 'PetCanvas.tsx', 'PetModel.tsx'])('rendering/%s', (fileName) => {
     const filePath = path.join(PET_FEATURE_ROOT, 'rendering', fileName);
 
     it('exists', () => {

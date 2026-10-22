@@ -9,7 +9,7 @@ module.exports = defineConfig([
   },
   {
     // React Three Fiber JSX uses Three.js props (args, position, intensity...) unknown to the DOM rule.
-    files: ['src/**/rendering/**/*.tsx', 'src/app/**/*.tsx'],
+    files: ['src/**/rendering/**/*.tsx', 'src/**/diagnostics/**/*.tsx', 'src/app/**/*.tsx'],
     rules: { 'react/no-unknown-property': 'off' },
   },
 ]);

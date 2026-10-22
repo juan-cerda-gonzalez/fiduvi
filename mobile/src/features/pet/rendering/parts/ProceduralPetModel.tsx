@@ -1,6 +1,8 @@
-import type { PetConfig } from '../../domain/petConfig';
-import type { PetSpeciesDefinition } from '../../domain/petSpecies';
+import { useEffect } from 'react';
+
+import type { ProceduralSpeciesDefinition } from '../../domain/petSpecies';
 import { computePetLayout } from '../petLayout';
+import type { SpeciesModelProps } from '../speciesModelProps';
 import { PetBody } from './PetBody';
 import { PetChest } from './PetChest';
 import { PetEar } from './PetEar';
@@ -10,12 +12,8 @@ import { PetLeg } from './PetLeg';
 import { PetTail } from './PetTail';
 import { usePetResources } from './petResources';
 
-export type SpeciesModelProps = {
-  config: PetConfig;
-};
-
 type ProceduralPetModelProps = SpeciesModelProps & {
-  definition: PetSpeciesDefinition;
+  definition: ProceduralSpeciesDefinition;
 };
 
 /**
@@ -25,6 +23,8 @@ type ProceduralPetModelProps = SpeciesModelProps & {
 export function ProceduralPetModel({
   config,
   definition,
+  onReady,
+  visible = true,
 }: ProceduralPetModelProps): React.JSX.Element {
   const { accentColors, proportions } = definition;
   const layout = computePetLayout(proportions, {
@@ -36,8 +36,14 @@ export function ProceduralPetModel({
     eyeColor: config.eyeColor,
   });
 
+  useEffect(() => {
+    onReady?.();
+    // A procedural model is ready as soon as it mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <group>
+    <group visible={visible}>
       <PetBody resources={resources} transform={layout.body} />
       <PetHead resources={resources} head={layout.head} muzzle={layout.muzzle} nose={layout.nose} />
       <PetEye resources={resources} transform={layout.eyes.left} />

@@ -407,6 +407,19 @@ Constraints recorded from this evidence:
 - iOS validation used **Expo Go** instead of a development build (approved risk for this change). Sustained frame rate, background/foreground recovery and scene teardown were not yet measured; this stack is **not fully validated** until those results and an Android device result are recorded.
 - On Windows, `npx expo install` can fail with `spawn npm ENOENT`; install with `npm install` using the versions in `node_modules/expo/bundledNativeModules.json`.
 
+Evidence from the OpenSpec change `pet-3d-glb-models` (PET-003, 2026-10-20). No dependency was added; versions are unchanged (`three` **0.170.0**, `@react-three/fiber` 9.8.2, `expo-gl` ~57.0.2, `expo-asset` ~57.0.20). A `mobile/metro.config.js` now appends `glb` to the Expo default `assetExts`. The asset contract and the Blender production rules live in `docs/pet-model-production-spec.md`; implementation details live in `mobile/README.md`.
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest 23 suites / 220 tests, `tsc`, `expo lint`, `expo install --check`, `expo-doctor` (18/18) | PASS: contract, validator, binder, cache lifecycle, descriptors, species switching, licenses, Metro config, provisional GLBs parsed with `GLTFLoader` in Node (textures stubbed) |
+| iOS | Expo Go | **NOT VALIDATED** for GLB: GLB rendering, embedded PNG decoding and morph targets not yet run on a device |
+| Android | none | **NOT VALIDATED** (no physical device) |
+
+Constraints recorded from this change:
+- Embedded PNG/JPEG texture decoding by `GLTFLoader` in Expo Go is unproven (it relies on Blob URLs and a texture loader); a device spike must pass before textured final models are accepted. If it fails, document the limitation and request approval before adding a development build.
+- Final professional models are an art dependency (fox first, wolf second); the provisional GLBs are pipeline fixtures only, and the professional visual objective is **NOT MET** until the final models are integrated and validated.
+- Polygon, texture, memory and FPS budgets are hypotheses until measured on identified devices.
+
 Example separation:
 
 ```text
