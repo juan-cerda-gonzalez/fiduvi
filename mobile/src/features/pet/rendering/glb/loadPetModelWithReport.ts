@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 
+import { RESERVED_ANIMATION_CLIP_NAMES } from '../../domain/petModelContract';
 import type { FileReadAttempt, FileReadResult, FileReadStrategyName } from './readLocalFile';
 
 export type LoadStepName = 'resolve-asset' | 'read-file' | 'parse' | 'validate';
@@ -21,6 +22,8 @@ export type PetModelLoadReport = {
   readonly bytes?: number;
   /** Real errors of embedded textures that failed to decode (`GLTFLoader` hides them). */
   readonly textureErrors?: readonly string[];
+  /** Clips whose names are not reserved by the asset contract. They do not reject the model. */
+  readonly animationWarnings?: readonly string[];
 };
 
 export type ResolvedAsset = {
@@ -55,6 +58,12 @@ export class PetModelLoadError extends Error {
     this.step = step;
     this.report = report;
   }
+}
+
+function listUnreservedClips(root: Object3D): string[] {
+  return root.animations
+    .filter((clip) => !RESERVED_ANIMATION_CLIP_NAMES.includes(clip.name))
+    .map((clip) => `Animation clip "${clip.name}" is not a reserved name of the asset contract`);
 }
 
 function describeError(error: unknown): string {
@@ -94,6 +103,7 @@ export async function loadPetModelWithReport(
   let localUri: string | undefined;
   let bytes: number | undefined;
   let textureErrors: readonly string[] | undefined;
+  let animationWarnings: readonly string[] | undefined;
 
   const buildReport = (): PetModelLoadReport => ({
     steps,
@@ -102,6 +112,7 @@ export async function loadPetModelWithReport(
     localUri,
     bytes,
     textureErrors,
+    animationWarnings,
   });
   const fail = (step: LoadStepName, cause: string): PetModelLoadResult => {
     const report = buildReport();
@@ -164,6 +175,7 @@ export async function loadPetModelWithReport(
   if ('cause' in parsed) {
     return fail('parse', parsed.cause);
   }
+  animationWarnings = listUnreservedClips(parsed.value);
 
   return { report: buildReport(), root: parsed.value };
 }

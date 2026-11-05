@@ -20,28 +20,15 @@ import type { PetConfig } from '../domain/petConfig';
 import { GlbPetModel } from '../rendering/glb/GlbPetModel';
 import type { GlbModelStatus } from '../rendering/glb/GlbPetModel';
 import type { PetModelIssue } from '../rendering/glb/validatePetModel';
-import { PROVISIONAL_FOX_GLB_ASSET, PROVISIONAL_WOLF_GLB_ASSET } from '../rendering/glbAssets';
 import type { PetRotation } from '../rendering/petRotation';
-import { FoxModel } from '../rendering/species/FoxModel';
-import { WolfModel } from '../rendering/species/WolfModel';
 import { usePetRotation } from '../rendering/usePetRotation';
+import { DIAGNOSTICS_TARGETS, DIAGNOSTICS_TARGET_IDS } from './diagnosticsTargets';
+import type { DiagnosticsTargetId } from './diagnosticsTargets';
 import { formatDiagnosticsReport } from './formatDiagnosticsReport';
 import type { DiagnosticsSnapshot } from './formatDiagnosticsReport';
 import { useGlbDiagnostics } from './useGlbDiagnostics';
 
-type Target = 'fox' | 'wolf';
-
-const TARGETS: Readonly<
-  Record<Target, { label: string; asset: number; Fallback: typeof FoxModel; speciesId: Target }>
-> = {
-  fox: { label: 'Provisional fox', asset: PROVISIONAL_FOX_GLB_ASSET, Fallback: FoxModel, speciesId: 'fox' },
-  wolf: {
-    label: 'Provisional wolf',
-    asset: PROVISIONAL_WOLF_GLB_ASSET,
-    Fallback: WolfModel,
-    speciesId: 'wolf',
-  },
-};
+type PoseMode = 'display' | 'bind';
 
 // Same framing as PetScene, so the GLB is judged under the production lights and scale.
 const DISPLAY_SCALE = 1.4;
@@ -50,18 +37,24 @@ const DISPLAY_OFFSET_Y = -1.1;
 type DiagnosticsSceneProps = {
   rotation: PetRotation;
   config: PetConfig;
-  target: Target;
-  onStatusChange: (status: GlbModelStatus, issues: readonly PetModelIssue[]) => void;
+  target: DiagnosticsTargetId;
+  poseMode: PoseMode;
+  onStatusChange: (
+    status: GlbModelStatus,
+    issues: readonly PetModelIssue[],
+    poseIssues: readonly string[],
+  ) => void;
 };
 
 function DiagnosticsScene({
   rotation,
   config,
   target,
+  poseMode,
   onStatusChange,
 }: DiagnosticsSceneProps): React.JSX.Element {
   const groupRef = useRef<Group>(null);
-  const { asset, Fallback } = TARGETS[target];
+  const { asset, isFinal, Fallback } = DIAGNOSTICS_TARGETS[target];
 
   useFrame(() => {
     if (groupRef.current) {
@@ -77,10 +70,11 @@ function DiagnosticsScene({
       <group ref={groupRef}>
         <group position={[0, DISPLAY_OFFSET_Y, 0]} scale={DISPLAY_SCALE}>
           <GlbPetModel
-            key={target}
+            key={`${target}:${poseMode}`}
             config={config}
-            source={{ asset, isFinal: false }}
+            source={{ asset, isFinal }}
             Fallback={Fallback}
+            displayPose={poseMode === 'display'}
             onStatusChange={onStatusChange}
           />
         </group>
@@ -98,17 +92,19 @@ function DiagnosticsScene({
 export function PetGlbDiagnosticsScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const { rotation, gesture } = usePetRotation();
-  const [target, setTarget] = useState<Target>('fox');
+  const [target, setTarget] = useState<DiagnosticsTargetId>('professionalFox');
+  const [poseMode, setPoseMode] = useState<PoseMode>('display');
   const [runId, setRunId] = useState(0);
   const [bodyColor, setBodyColor] = useState<string | null>(null);
   const [production, setProduction] = useState<{
     status: GlbModelStatus;
     issues: readonly PetModelIssue[];
-  }>({ status: 'loading', issues: [] });
+    poseIssues: readonly string[];
+  }>({ status: 'loading', issues: [], poseIssues: [] });
   const [imageState, setImageState] = useState('pending');
 
-  const { asset, label, speciesId } = TARGETS[target];
-  const diagnostics = useGlbDiagnostics(asset, runId);
+  const { asset, label, speciesId, isFinal } = DIAGNOSTICS_TARGETS[target];
+  const diagnostics = useGlbDiagnostics(asset, runId, isFinal);
   const defaultConfig = createDefaultPetConfig(speciesId);
   const config: PetConfig = bodyColor === null ? defaultConfig : { ...defaultConfig, bodyColor };
 
@@ -130,12 +126,14 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
     reactNativeImage,
     productionPath:
       production.status === 'error' ? 'fallback' : production.status === 'ready' ? 'ready' : 'loading',
+    poseMode,
+    poseIssues: production.poseIssues,
   };
   const reportText = formatDiagnosticsReport(snapshot);
 
-  const selectTarget = (next: Target): void => {
+  const selectTarget = (next: DiagnosticsTargetId): void => {
     setTarget(next);
-    setProduction({ status: 'loading', issues: [] });
+    setProduction({ status: 'loading', issues: [], poseIssues: [] });
     setImageState('pending');
     setRunId((current) => current + 1);
   };
@@ -149,7 +147,8 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
               rotation={rotation}
               config={config}
               target={target}
-              onStatusChange={(status, issues) => setProduction({ status, issues })}
+              poseMode={poseMode}
+              onStatusChange={(status, issues, poseIssues) => setProduction({ status, issues, poseIssues })}
             />
           </Canvas>
         </View>
@@ -162,16 +161,35 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
         </Text>
 
         <View style={styles.row}>
-          {(Object.keys(TARGETS) as Target[]).map((key) => (
+          {DIAGNOSTICS_TARGET_IDS.map((key) => (
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={`Test ${TARGETS[key].label}`}
+              accessibilityLabel={`Test ${DIAGNOSTICS_TARGETS[key].label}`}
               accessibilityState={{ selected: key === target }}
               onPress={() => selectTarget(key)}
               style={[styles.button, key === target && styles.buttonSelected]}
             >
-              <Text style={styles.buttonLabel}>{TARGETS[key].label}</Text>
+              <Text style={styles.buttonLabel}>{DIAGNOSTICS_TARGETS[key].label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.heading}>Pose (the app shows the display pose)</Text>
+        <View style={styles.row}>
+          {(['display', 'bind'] as const).map((mode) => (
+            <Pressable
+              key={mode}
+              accessibilityRole="button"
+              accessibilityLabel={mode === 'display' ? 'Show the display pose' : 'Show the bind pose'}
+              accessibilityState={{ selected: mode === poseMode }}
+              onPress={() => {
+                setPoseMode(mode);
+                setProduction({ status: 'loading', issues: [], poseIssues: [] });
+              }}
+              style={[styles.button, mode === poseMode && styles.buttonSelected]}
+            >
+              <Text style={styles.buttonLabel}>{mode === 'display' ? 'Display pose' : 'Bind pose (A)'}</Text>
             </Pressable>
           ))}
         </View>

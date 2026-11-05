@@ -14,3 +14,11 @@ export const ENABLE_GLB_FOX = true;
  * procedural wolf is rendered as the fallback. Set it to `false` to revert.
  */
 export const ENABLE_GLB_WOLF = true;
+
+/**
+ * Activation gate for the professional FIDUVI fox (PET-004, `assets/models/pets/fox/pet_fox.glb`).
+ * Closed: the fox uses the provisional GLB exactly as before. It opens only after the user approves
+ * the art and the iPhone run in Expo Go passes; until then the model is checked through the
+ * `/pet-diagnostics` screen. `ENABLE_GLB_FOX = false` still forces the procedural fox.
+ */
+export const ENABLE_PROFESSIONAL_FOX = false;

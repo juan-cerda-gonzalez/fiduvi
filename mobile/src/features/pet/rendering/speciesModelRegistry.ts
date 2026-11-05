@@ -5,8 +5,8 @@ import { DEFAULT_SPECIES_ID } from '../domain/petConfig';
 import type { SpeciesId } from '../domain/petSpecies';
 import { PET_MODEL_CONTRACT_VERSION } from '../domain/petModelContract';
 import { GlbPetModel } from './glb/GlbPetModel';
-import { PROVISIONAL_FOX_GLB_ASSET, PROVISIONAL_WOLF_GLB_ASSET } from './glbAssets';
-import { ENABLE_GLB_FOX, ENABLE_GLB_WOLF } from './glbFeatureFlags';
+import { PROFESSIONAL_FOX_GLB_ASSET, PROVISIONAL_FOX_GLB_ASSET, PROVISIONAL_WOLF_GLB_ASSET } from './glbAssets';
+import { ENABLE_GLB_FOX, ENABLE_GLB_WOLF, ENABLE_PROFESSIONAL_FOX } from './glbFeatureFlags';
 import { FoxModel } from './species/FoxModel';
 import { WolfModel } from './species/WolfModel';
 import type { SpeciesModelProps } from './speciesModelProps';
@@ -37,6 +37,8 @@ export type DescriptorOptions = {
   readonly enableGlbFox: boolean;
   /** Opens the activation gate of the provisional wolf GLB (see `glbFeatureFlags.ts`). */
   readonly enableGlbWolf: boolean;
+  /** Uses the professional fox GLB instead of the provisional one (needs `enableGlbFox`). Default false. */
+  readonly enableProfessionalFox?: boolean;
 };
 
 /**
@@ -59,20 +61,34 @@ export function createSpeciesModelDescriptors(
         }
       : { kind: 'procedural', component: WolfModel },
     fox: options.enableGlbFox
-      ? {
-          kind: 'glb',
-          asset: PROVISIONAL_FOX_GLB_ASSET,
-          contractVersion: PET_MODEL_CONTRACT_VERSION,
-          license: 'pet-provisional-fox',
-          isFinal: false,
-          fallback: FoxModel,
-        }
+      ? options.enableProfessionalFox === true
+        ? {
+            kind: 'glb',
+            asset: PROFESSIONAL_FOX_GLB_ASSET,
+            contractVersion: PET_MODEL_CONTRACT_VERSION,
+            license: 'pet-fox',
+            // Rigged with the contract armature, so the validator requires it like a final model.
+            isFinal: true,
+            fallback: FoxModel,
+          }
+        : {
+            kind: 'glb',
+            asset: PROVISIONAL_FOX_GLB_ASSET,
+            contractVersion: PET_MODEL_CONTRACT_VERSION,
+            license: 'pet-provisional-fox',
+            isFinal: false,
+            fallback: FoxModel,
+          }
       : { kind: 'procedural', component: FoxModel },
   };
 }
 
 export const SPECIES_MODEL_DESCRIPTORS: Readonly<Record<SpeciesId, SpeciesModelDescriptor>> =
-  createSpeciesModelDescriptors({ enableGlbFox: ENABLE_GLB_FOX, enableGlbWolf: ENABLE_GLB_WOLF });
+  createSpeciesModelDescriptors({
+    enableGlbFox: ENABLE_GLB_FOX,
+    enableGlbWolf: ENABLE_GLB_WOLF,
+    enableProfessionalFox: ENABLE_PROFESSIONAL_FOX,
+  });
 
 /** Returns the problems of a descriptor; an empty list means it is valid. */
 export function findDescriptorIssues(descriptor: SpeciesModelDescriptor): string[] {

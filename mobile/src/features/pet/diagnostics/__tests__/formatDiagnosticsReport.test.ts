@@ -105,6 +105,23 @@ describe('formatDiagnosticsReport', () => {
     expect(text).toContain('Required node "Tail" is missing');
   });
 
+  it('names the pose shown and lists pose issues and animation warnings without failing the verdict', () => {
+    const text = formatDiagnosticsReport({
+      ...baseSnapshot,
+      poseMode: 'display',
+      poseIssues: ['Display pose track targets the missing node "Bone_Tail_9"'],
+      load: { ...baseSnapshot.load, animationWarnings: ['Animation clip "Dance" is not a reserved name of the asset contract'] },
+    });
+    expect(text).toContain('Pose: display (Pose_Display)');
+    expect(text).toContain('Bone_Tail_9');
+    expect(text).toContain('"Dance"');
+    expect(text).toContain('RESULT: PASS');
+  });
+
+  it('names the bind pose when the display pose is turned off', () => {
+    expect(formatDiagnosticsReport({ ...baseSnapshot, poseMode: 'bind' })).toContain('Pose: bind (rig rest pose)');
+  });
+
   it('says that the 3D result needs a visual check', () => {
     expect(formatDiagnosticsReport(baseSnapshot)).toContain('visual check');
   });

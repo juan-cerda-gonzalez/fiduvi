@@ -45,7 +45,7 @@ function disposeModel(root: Object3D): void {
  * needs: the load report with real errors, every read strategy tried separately, the validation
  * result and the embedded images. `runId` restarts the run.
  */
-export function useGlbDiagnostics(asset: number, runId: number): GlbDiagnostics {
+export function useGlbDiagnostics(asset: number, runId: number, isFinal = false): GlbDiagnostics {
   const [result, setResult] = useState<{ key: string; value: GlbDiagnostics } | null>(null);
   const key = `${asset}:${runId}`;
 
@@ -56,7 +56,7 @@ export function useGlbDiagnostics(asset: number, runId: number): GlbDiagnostics 
       const loaded = await loadPetModelDetailed(asset);
       const validationIssues = loaded.root
         ? validatePetModel(loaded.root, {
-            isFinal: false,
+            isFinal,
             extensionsUsed: loaded.root.userData[GLTF_EXTENSIONS_KEY] as string[] | undefined,
           }).issues
         : [];
@@ -101,7 +101,7 @@ export function useGlbDiagnostics(asset: number, runId: number): GlbDiagnostics 
     return () => {
       isCancelled = true;
     };
-  }, [asset, key]);
+  }, [asset, key, isFinal]);
 
   return result !== null && result.key === key ? result.value : INITIAL;
 }

@@ -55,6 +55,18 @@ describe('pet model licenses', () => {
     );
   });
 
+  it('records the professional fox with its generator, reference and provisional state', () => {
+    const record = records['pet-fox'] as LicenseRecord & { generator?: string; reference?: string };
+    expect(record).toBeDefined();
+    expect(record.file).toBe('fox/pet_fox.glb');
+    expect(record.generatedByAiModelService).toBe(false);
+    expect(record.commercialUseVerified).toBe(true);
+    expect(typeof record.provisional).toBe('boolean');
+    expect(record.generator).toMatch(/Blender 5\.2/);
+    expect(record.reference).toContain('docs/reference/pet-004/');
+    expect(record.limitations?.trim()).not.toBe('');
+  });
+
   it('labels provisional models and states their limitations', () => {
     Object.values(records)
       .filter((record) => record.file.startsWith('provisional/'))

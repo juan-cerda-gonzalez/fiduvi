@@ -13,4 +13,6 @@ module.exports = {
       : pattern,
   ),
   testPathIgnorePatterns: ['/node_modules/'],
+  // The first test of a suite pays for lazy module loading, which exceeds 5 s in parallel full runs.
+  testTimeout: 30000,
 };

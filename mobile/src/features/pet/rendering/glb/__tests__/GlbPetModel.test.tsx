@@ -27,10 +27,11 @@ async function render(ui: React.JSX.Element): Promise<ReactTestRenderer> {
   return renderer;
 }
 
-const readyState = (): PetGltfState => ({
+const readyState = (poseIssues: readonly string[] = []): PetGltfState => ({
   status: 'ready',
   scene: createPetFixture(),
   supportedOptions: { eyeSize: ['normal', 'large'], earSize: ['small', 'large'] },
+  poseIssues,
 });
 
 describe('GlbPetModel', () => {
@@ -93,16 +94,38 @@ describe('GlbPetModel', () => {
     await render(
       <GlbPetModel config={config} source={source} Fallback={Fallback} onStatusChange={onStatusChange} />,
     );
-    expect(onStatusChange).toHaveBeenCalledWith('error', [
-      { code: 'missing-model', message: 'parse failed: boom' },
-    ]);
+    expect(onStatusChange).toHaveBeenCalledWith(
+      'error',
+      [{ code: 'missing-model', message: 'parse failed: boom' }],
+      [],
+    );
 
     onStatusChange.mockClear();
-    mockedUsePetGltf.mockReturnValue(readyState());
+    mockedUsePetGltf.mockReturnValue(readyState(['Display pose track targets the missing node "Bone_Tail_9"']));
     await render(
       <GlbPetModel config={config} source={source} Fallback={Fallback} onStatusChange={onStatusChange} />,
     );
-    expect(onStatusChange).toHaveBeenCalledWith('ready', []);
+    expect(onStatusChange).toHaveBeenCalledWith('ready', [], [
+      'Display pose track targets the missing node "Bone_Tail_9"',
+    ]);
+  });
+
+  it('asks for the display pose by default and for the bind pose when requested', async () => {
+    mockedUsePetGltf.mockReturnValue(readyState());
+    await render(<GlbPetModel config={config} source={source} Fallback={Fallback} />);
+    expect(mockedUsePetGltf).toHaveBeenLastCalledWith(source, undefined, { applyDisplayPose: true });
+
+    await render(<GlbPetModel config={config} source={source} Fallback={Fallback} displayPose={false} />);
+    expect(mockedUsePetGltf).toHaveBeenLastCalledWith(source, undefined, { applyDisplayPose: false });
+  });
+
+  it('logs display pose issues in development and still renders the model', async () => {
+    mockedUsePetGltf.mockReturnValue(readyState(['Display pose track targets the missing node "Bone_Tail_9"']));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const renderer = await render(<GlbPetModel config={config} source={source} Fallback={Fallback} />);
+
+    expect(warn).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Bone_Tail_9'));
+    expect(renderer.root.findAllByType('primitive' as never)).toHaveLength(1);
   });
 
   it('hides the model when it is not visible', async () => {

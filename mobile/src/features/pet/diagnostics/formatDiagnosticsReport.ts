@@ -15,6 +15,15 @@ export type DiagnosticsSnapshot = {
   readonly reactNativeImage: string;
   /** 'fallback' means the production path rejected the GLB and rendered the procedural model. */
   readonly productionPath: 'loading' | 'ready' | 'fallback';
+  /** Pose requested from the production path: the relaxed display pose or the rig bind pose. */
+  readonly poseMode?: 'display' | 'bind';
+  /** Display pose tracks that could not be applied; informative, they do not fail the verdict. */
+  readonly poseIssues?: readonly string[];
+};
+
+const POSE_LABELS: Readonly<Record<'display' | 'bind', string>> = {
+  display: 'display (Pose_Display)',
+  bind: 'bind (rig rest pose)',
 };
 
 type Verdict = 'PASS' | 'FAIL' | 'PENDING';
@@ -56,11 +65,13 @@ export function formatDiagnosticsReport(snapshot: DiagnosticsSnapshot): string {
   if (snapshot.loadError !== undefined) {
     lines.push(`Error: ${snapshot.loadError}`);
   }
-  lines.push(
-    `Procedural fallback: ${snapshot.productionPath === 'fallback' ? 'ACTIVE' : 'not active'}`,
-    '',
-    '-- Load steps',
-  );
+  lines.push(`Procedural fallback: ${snapshot.productionPath === 'fallback' ? 'ACTIVE' : 'not active'}`);
+  if (snapshot.poseMode !== undefined) {
+    lines.push(`Pose: ${POSE_LABELS[snapshot.poseMode]}`);
+  }
+  (snapshot.poseIssues ?? []).forEach((issue) => lines.push(`- pose: ${issue}`));
+  (snapshot.load.animationWarnings ?? []).forEach((warning) => lines.push(`- warning: ${warning}`));
+  lines.push('', '-- Load steps');
   snapshot.load.steps.forEach((step) => {
     lines.push(
       step.status === 'ok'

@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 
 import { createPetFixture } from '../testing/petModelFixture';
 import { validatePetModel } from '../validatePetModel';
@@ -38,6 +38,29 @@ describe('validatePetModel', () => {
   it('reports duplicate material names', () => {
     const { issues } = validatePetModel(createPetFixture({ duplicateBodyMaterial: true }), {});
     expect(codes(issues)).toContain('duplicate-material');
+  });
+
+  it('reports a duplicated contract version 2 material', () => {
+    const model = createPetFixture();
+    ['Ear_L', 'Ear_R'].forEach((earName) => {
+      const earTip = new Mesh(new BoxGeometry(0.05, 0.05, 0.05), new MeshStandardMaterial({ name: 'mat_ear_tip' }));
+      earTip.position.y = 0.5;
+      model.getObjectByName(earName)?.add(earTip);
+    });
+    const { issues } = validatePetModel(model, {});
+    expect(issues).toEqual([
+      expect.objectContaining({ code: 'duplicate-material', message: expect.stringContaining('mat_ear_tip') }),
+    ]);
+  });
+
+  it('accepts the contract version 2 optional materials when each is unique', () => {
+    const model = createPetFixture();
+    ['mat_ear_tip', 'mat_mouth', 'mat_tongue'].forEach((materialName) => {
+      const part = new Mesh(new BoxGeometry(0.05, 0.05, 0.05), new MeshStandardMaterial({ name: materialName }));
+      part.position.y = 0.5;
+      model.getObjectByName('Head')?.add(part);
+    });
+    expect(validatePetModel(model, {}).issues).toEqual([]);
   });
 
   it('reports an origin above the ground', () => {

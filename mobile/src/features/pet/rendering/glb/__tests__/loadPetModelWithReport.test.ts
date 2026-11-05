@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { AnimationClip, Group } from 'three';
 
 import { PetModelLoadError, loadPetModelWithReport } from '../loadPetModelWithReport';
 import type { LoadDependencies } from '../loadPetModelWithReport';
@@ -51,6 +51,23 @@ describe('loadPetModelWithReport', () => {
     const result = await loadPetModelWithReport(1, createDependencies({ drainTextureErrors: () => [] }));
 
     expect(result.report.textureErrors).toEqual([]);
+  });
+
+  it('lists animation clips whose names are not reserved as warnings', async () => {
+    const root = new Group();
+    root.animations = [new AnimationClip('Pose_Display', 0, []), new AnimationClip('Dance', 1, [])];
+    const result = await loadPetModelWithReport(1, createDependencies({ parse: () => Promise.resolve(root) }));
+
+    expect(result.root).toBe(root);
+    expect(result.report.animationWarnings).toEqual([
+      'Animation clip "Dance" is not a reserved name of the asset contract',
+    ]);
+  });
+
+  it('reports no animation warnings for a model without clips', async () => {
+    const result = await loadPetModelWithReport(1, createDependencies());
+
+    expect(result.report.animationWarnings).toEqual([]);
   });
 
   it('records the duration of each step', async () => {

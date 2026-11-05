@@ -1,12 +1,19 @@
 import {
+  AnimationClip,
+  Bone,
   BoxGeometry,
   BufferAttribute,
   Group,
   Mesh,
   MeshStandardMaterial,
   Object3D,
+  Quaternion,
+  QuaternionKeyframeTrack,
   Texture,
+  Vector3,
 } from 'three';
+
+import { DISPLAY_POSE_CLIP_NAME } from '../../../domain/petModelContract';
 
 export type PetFixtureOptions = {
   /** Node names and material names to leave out of the fixture. */
@@ -23,7 +30,12 @@ export type PetFixtureOptions = {
   readonly withoutMorphTargets?: readonly string[];
   /** Gives `mat_body` a base color map. */
   readonly withBodyTexture?: boolean;
+  /** Adds a `Bone_UpperArm_L` bone and a `Pose_Display` clip that rotates it to `DISPLAY_POSE_ARM_ROTATION`. */
+  readonly withDisplayPose?: boolean;
 };
+
+/** Rotation of `Bone_UpperArm_L` in the fixture `Pose_Display` clip (arm lowered by 60 degrees). */
+export const DISPLAY_POSE_ARM_ROTATION = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 3);
 
 const MORPH_NAME_BY_NODE: Readonly<Record<string, string>> = {
   Eye_L: 'eyeSize_large',
@@ -123,6 +135,17 @@ export function createPetFixture(options: PetFixtureOptions = {}): Group {
     const armature = new Object3D();
     armature.name = 'Armature';
     root.add(armature);
+  }
+  if (options.withDisplayPose === true) {
+    const upperArm = new Bone();
+    upperArm.name = 'Bone_UpperArm_L';
+    upperArm.position.set(-0.3, 1.1, 0);
+    root.add(upperArm);
+    root.animations = [
+      new AnimationClip(DISPLAY_POSE_CLIP_NAME, 0, [
+        new QuaternionKeyframeTrack('Bone_UpperArm_L.quaternion', [0], DISPLAY_POSE_ARM_ROTATION.toArray()),
+      ]),
+    ];
   }
   return root;
 }

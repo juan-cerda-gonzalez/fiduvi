@@ -15,7 +15,43 @@ npx expo install --check
 npx expo-doctor
 ```
 
-`npx expo install` fails on this Windows setup (`spawn npm ENOENT`); install with `npm install` using the versions in `node_modules/expo/bundledNativeModules.json`.
+`npx expo install` fails on this Windows setup (`spawn npm ENOENT` on SDK 57, `ERESOLVE` on SDK 58 because it updates packages one by one); install with one `npm install` using the versions in `node_modules/expo/bundledNativeModules.json`. Never use `--force` or `--legacy-peer-deps`.
+
+Requires Node.js 22.13+ (22 line), 24.3+ (24 line) or 26+ (Expo SDK 58). `npx expo start --tunnel` needs `expo login` on SDK 58; `npx expo start --tunnel ngrok` keeps the legacy tunnel.
+
+## Expo SDK 58 (change `upgrade-expo-sdk-58`, 2026-10-30)
+
+The iPhone's Expo Go from the App Store supports only SDK 58, so the project moved from SDK 57. Behavior is unchanged.
+
+| Item | SDK 57 | SDK 58 |
+|---|---|---|
+| expo | 57.0.30 | **58.0.23** |
+| React / React Native | 19.2.3 / 0.86.3 | **19.3.0 / 0.88.1** |
+| react-native-gesture-handler | 2.32 | **3.3.0** |
+| react-native-reanimated / worklets | 4.5.1 / 0.10.1 | 4.7.1 / 0.13.0 |
+| expo-gl / expo-asset / expo-file-system | 57.0.x | 58.0.4 / 58.0.20 / 58.0.13 |
+| three / @react-three/fiber | 0.170.0 / 9.8.2 | **0.170.0 / 9.8.2 (unchanged)** |
+| Jest / Testing Library | 29.7 / 13.3 (`react-test-renderer`) | 30.5 / 14.1 (`test-renderer` 1.3) |
+| Node.js (development machine) | 22.11.0 | 22.23.4 |
+
+Upgrade notes:
+- `usePetRotation` uses the Gesture Handler 3 hook `usePanGesture({ runOnJS: true, onBegin, onUpdate })`; the callbacks still run on the JS thread because `PetRotation` is read in `useFrame`.
+- Testing Library 14 is async: `await render(...)`, `await renderHook(...)`, `await fireEvent.press(...)`. Four R3F tests still use `react-test-renderer` 19.3.0 directly (deprecated upstream; moving them to `test-renderer` is a follow-up).
+- Expo Router: no custom navigator and no `expo-router/react-navigation` import, so the reworked navigation core needs no code change; `web.output` stays `"static"`.
+- `npm audit --omit=dev` (2026-11-05, after the patch update): 22 findings (21 moderate, 1 low, no high), through `glob`, `minimatch` and `deepmerge`; the only npm fixes are major downgrades (`expo` 52, `jest` 29), so none is applied.
+- `testTimeout` is 30 s in `jest.config.js`: parallel full runs exceeded the default 5 s on the first test of a suite, which pays for lazy module loading (2026-11-05).
+
+Evidence (2026-11-05, after updating the 10 packages `expo install --check` reported):
+
+| Level | Check | Result |
+|---|---|---|
+| 1 | Jest 36 suites / 428 tests, `tsc`, `expo lint` | PASS. One full run reported 2 failed suites with all 428 tests passing, right after the dependency update and during a parallel `expo export`; the message was not captured and it did not reproduce in the next 4 full runs (one with a cold cache, one with a cold cache and a parallel export), so the cause is **not identified** |
+| 1 | `expo install --check`, `expo-doctor` | PASS (up to date, 20/20) |
+| 2 | `expo export --platform ios` | PASS: 1756 modules, Hermes bundle 5.5 MB, the 3 GLBs bundled with MD5 equal to the sources |
+| 3 | iPhone, Expo Go SDK 58: app opens, species switching, customization, rotation, `/pet-diagnostics` (provisional fox, professional fox display/bind, wolf) with `RESULT: PASS` and `Texture decode: ok` | **PENDING** (user device) |
+| 3 | Android | **NOT VALIDATED** (no device) |
+
+Device run on SDK 58: close every terminal opened before the Node upgrade, then from `mobile/` run `npx expo start --clear` (same Wi-Fi as the iPhone; otherwise `npx expo login` and `npx expo start --tunnel`, or `npx expo start --tunnel ngrok`). Scan the QR code with the iPhone camera, then check the home screen and the diagnostics screen as described in the PET-004 section below.
 
 ## 3D stack proof of concept (change `init-project`, task 2.2)
 
@@ -217,6 +253,65 @@ On each device record: model, OS version, available memory, runtime (Expo Go), c
 - Run the texture spike on a physical device in Expo Go; if embedded textures cannot be decoded, document the limitation and ask for approval before any development build.
 - Register the provisional GLBs as `glb` descriptors once the spike passes (the procedural fallback protects the app meanwhile).
 - Deliver the final fox then wolf models from Blender (art dependency), then remove the procedural implementation in a later change.
+
+## Professional FIDUVI fox (change `professional-fox-model`, PET-004)
+
+The professional fox `assets/models/pets/fox/pet_fox.glb` is built by `tools/blender/generate_fiduvi_fox.py` from the reference sheet `docs/reference/pet-004/` (see `tools/blender/README.md` to regenerate it). It is integrated **for testing only**: the gate `ENABLE_PROFESSIONAL_FOX` is `false`, so the main screen still shows the provisional fox, and the license record stays `provisional: true` until the art is approved and the iPhone run passes.
+
+| State | Status |
+| --- | --- |
+| A. Pipeline extensions (contract v2, display pose, palette, gate, diagnostics) | Implemented and unit tested |
+| B. Professional fox GLB | Generated (v14: softer color borders, continuous limbs and a visible neck after user feedback), bundled, gate closed |
+| C. Art approval by the user | **Approved 2026-11-05** (user statement, v14, renders in `docs/evidence/pet-004/`) |
+| D. iPhone validation in Expo Go | **Pending**; Android NOT VALIDATED (no device) |
+
+The professional visual objective for the fox is **NOT MET** until C and D pass.
+
+### How to test the professional fox on the iPhone (Expo Go)
+
+1. On the PC, in `mobile/`: `npx expo start` (same Wi-Fi; otherwise `npx expo start --tunnel`). Scan the QR code with the iPhone and wait for the bundle.
+2. On the home screen tap **GLB diagnostics (temporary)**. **Professional fox** is selected by default.
+3. Wait for **3D: ready** (not FALLBACK) and check:
+   - The fox stands in the **relaxed pose** (arms down along the body, head slightly tilted, tail to one side): orange body with fur grain, cream chest, face and tail tip, dark ear tips, forearms, lower legs and paws, teal eyes with highlights, open smile.
+   - Drag one finger over the 3D area: it rotates.
+   - Tap the body color buttons: only the orange fur changes; chest, face, tail tip, ear tips and paws keep their colors.
+   - Tap **Bind pose (A)**: the arms open to 45 degrees (technical rig pose, never shown in the app); tap **Display pose** to return.
+4. In the report check `RESULT: PASS`, `Texture decode: ok`, `Pose: display (Pose_Display)` and no `- pose:` lines.
+5. Tap **Share report** and paste the text in the chat, and send screenshots of the front and of a rotated view. Note how smooth the rotation feels for about 30 seconds (frame rate is not measured automatically).
+6. Optional: tap **Provisional fox** to compare with the current model.
+
+### PET-004 validation evidence
+
+**Level 1 - Unit and static checks (2026-11-05, v14)**
+
+| Check | Result |
+| --- | --- |
+| Jest | 36 suites, 434 tests: PASS |
+| `npx tsc --noEmit`, `npx expo lint` | PASS |
+| Professional fox GLB (Node parse) | PASS: validator, 12 region materials with the reference colors, proportions, neck clearance, 23,970 triangles, 1.34 MB, smooth color borders, limb radius profile, one 512x512 fur texture, 22 bones in an A-pose, morphs `eyeSize_large` / `earSize_large` / `blink` at 0, `Pose_Display` relaxes the arms, seamless skin, body color changes only `mat_body` |
+| `npx expo install --check`, `npx expo-doctor` | 17/18 on 2026-10-29 (Expo patch releases on SDK 57); **PASS, 20/20 on 2026-11-05** on SDK 58 after the `upgrade-expo-sdk-58` change; PET-004 added no dependency; `three` still **0.170.0** |
+
+**Level 2 - Metro bundling (`npx expo export --platform ios`, 2026-11-05, v14)**
+
+| Check | Result |
+| --- | --- |
+| Professional fox | Bundled; exported file `7cc8c1f43a7ef78a7fabc1c43072871d` (1,336,160 bytes) equals the MD5 of `pet_fox.glb`: PASS |
+| Provisional fox | Bundled; `3f9f335b780d6943483f960384f0057a` equals the source: PASS |
+| Reference sheet | Not present in the export (SHA-256 search): PASS |
+
+**Level 3 - Physical device**: pending (see the steps above). Android: NOT VALIDATED.
+
+Blender renders (display pose, bind pose, deformation, blink, reference and provisional comparisons) are in `docs/evidence/pet-004/`. In-app iPhone screenshots are **pending**; they go in the same folder when the user provides them.
+
+### PET-004 limitations
+
+- **Scripted modeling ceiling:** the fox is a Python-built mesh with one 512x512 texture; it does not reach the sculpted fur and painted shading of the reference sheet. An artist `.blend` can replace it through the same contract without code changes.
+- **Fur without strands:** fur reads through geometry tufts and texture grain only; no particles or alpha cards. Color zones change at a clean edge, without the fur gradient of the reference.
+- **Known marks on v14:** small points where the cream fur meets the neck; a faint mark on the right of the chest; a pinch at the armpit with the arm fully raised (not in the display pose, relevant for future animations).
+- **Lighting not tuned:** the fox uses the existing two-light `PetScene`; its look on the device is not reviewed yet.
+- **Display pose unproven on a device:** applying `Pose_Display` to a skinned mesh in Expo Go has not been run (design Q7).
+- **Android:** NOT VALIDATED (no device).
+- **Frame rate, load time and memory:** NOT MEASURED; the budgets stay hypotheses.
 
 ## Architecture
 

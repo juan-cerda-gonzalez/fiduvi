@@ -10,6 +10,9 @@ export const PET_COLORS: readonly PetColor[] = [
   { name: 'Green', hex: '#1DD1A1' },
   { name: 'Blue', hex: '#54A0FF' },
   { name: 'Purple', hex: '#A55EEA' },
+  // FIDUVI reference colors (PET-004). Appended so the positions of the colors above do not change.
+  { name: 'FIDUVI orange', hex: '#F36B2B' },
+  { name: 'FIDUVI teal', hex: '#19A595' },
 ];
 
 const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;

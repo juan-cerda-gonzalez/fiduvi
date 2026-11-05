@@ -2,7 +2,8 @@
  * Asset contract that every GLB pet model must follow. Pure constants: the domain never
  * imports `three`. The production specification lives in `docs/pet-model-production-spec.md`.
  */
-export const PET_MODEL_CONTRACT_VERSION = 1;
+/** Version 2 (PET-004) only adds optional items, so every version 1 model stays valid. */
+export const PET_MODEL_CONTRACT_VERSION = 2;
 
 export const REQUIRED_MATERIAL_IDS = ['mat_body', 'mat_eye'] as const;
 
@@ -15,6 +16,10 @@ export const OPTIONAL_MATERIAL_IDS = [
   'mat_nose',
   'mat_inner_ear',
   'mat_paws',
+  'mat_ear_tip',
+  'mat_mouth',
+  'mat_tongue',
+  'mat_eye_shine',
 ] as const;
 
 export type RequiredMaterialId = (typeof REQUIRED_MATERIAL_IDS)[number];
@@ -51,11 +56,30 @@ export const REQUIRED_NODE_NAMES: readonly string[] = [
   PET_MODEL_NODE_NAMES.tail,
 ];
 
-/** Morph target influence 0 = `normal`/`small`, 1 = `large`. */
+/**
+ * Morph target influence 0 = `normal`/`small`/open eyes, 1 = `large`/closed eyes. `blink` is
+ * optional and prepared for a future blink animation; no control drives it yet.
+ */
 export const PET_MODEL_MORPH_TARGETS = {
   eyeSizeLarge: 'eyeSize_large',
   earSizeLarge: 'earSize_large',
+  blink: 'blink',
 } as const;
+
+/** Single-keyframe clip with the relaxed pose shown in the app; the bind pose is only for the rig. */
+export const DISPLAY_POSE_CLIP_NAME = 'Pose_Display';
+
+/** Clip names a model may contain. Only `Pose_Display` is used now; the others are for later stories. */
+export const RESERVED_ANIMATION_CLIP_NAMES: readonly string[] = [
+  DISPLAY_POSE_CLIP_NAME,
+  'Idle',
+  'Breathe',
+  'Blink',
+  'Walk',
+  'Run',
+  'Stretch',
+  'Celebrate',
+];
 
 /** glTF extensions a model may use. Draco, meshopt and KTX2/Basis are not supported. */
 export const ALLOWED_GLTF_EXTENSIONS: readonly string[] = [

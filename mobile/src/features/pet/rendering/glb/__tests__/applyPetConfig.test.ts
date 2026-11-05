@@ -35,7 +35,7 @@ describe('applyPetConfig', () => {
     const chestBefore = hex(materialByName(model, 'mat_chest'));
     const eyeBefore = hex(materialByName(model, 'mat_eye'));
 
-    applyPetConfig(model, { ...baseConfig, bodyColor: '#A55EEA' });
+    applyPetConfig(model, { ...baseConfig, bodyColor: '#A55EEA', eyeColor: eyeBefore });
 
     expect(hex(materialByName(model, 'mat_body'))).toBe('#A55EEA');
     expect(hex(materialByName(model, 'mat_chest'))).toBe(chestBefore);

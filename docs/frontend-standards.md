@@ -102,19 +102,20 @@ This standard is **version-policy driven**, not tied to a permanently hard-coded
 
 This is a **dated official compatibility reference**, not proof that native modules have been tested on the project's physical devices, and not an instruction to freeze all future projects on old versions.
 
-| Component | Official compatibility reference (2026-10-15) | Policy |
+| Component | Official compatibility reference (2026-10-30) | Policy |
 | --- | --- | --- |
-| Expo SDK | **57 (stable)** | Preferred supported baseline for new Expo apps at this review date; SDK 58 is beta |
-| React Native | **0.86.x** | Installed through the SDK 57 compatibility matrix, not RN 0.87 independently |
-| React | **19.2.3** | Keep paired with Expo SDK 57 |
-| Node.js | **22.13.x or newer supported version** | Satisfy Expo's Node minimum and pin CI toolchain |
+| Expo SDK | **58 (stable)** | Project baseline since the change `upgrade-expo-sdk-58`; Expo Go from the stores supports only SDK 58 |
+| React Native | **0.88.x** | Installed through the SDK 58 compatibility matrix (0.88.1); strict TypeScript API is the default |
+| React | **19.3.0** | Keep paired with Expo SDK 58 |
+| Gesture Handler | **~3.3.0** | Use the hook API (`usePanGesture`); the old builder types carry the `Legacy` prefix |
+| Node.js | **22.13+ (22 line), 24.3+ (24 line) or 26+** | Satisfy Expo SDK 58's Node minimum and pin CI toolchain |
 | TypeScript | **Expo-template-compatible version** | Use the version supported by the project; strict mode |
 | Android minimum | **Android 7+ (SDK-dependent)** | Confirm policy and device support requirements before release |
 | iOS minimum | **iOS 16.4+ (SDK-dependent)** | Confirm product device coverage and build toolchain |
 
 Authoritative references:
 - Expo SDK matrix: https://docs.expo.dev/versions/latest/
-- Expo SDK 57 changelog: https://expo.dev/changelog/sdk-57
+- Expo SDK 58 changelog: https://expo.dev/changelog/sdk-58
 - Creating an Expo project: https://docs.expo.dev/get-started/create-a-project/
 
 **Upgrade rule:** On each new project, verify the current stable matrix. Update this snapshot and any executable scaffold **in the same approved change** if a newer compatible baseline is selected. Record actual resolved versions and validation date in the application docs. Avoid manually forcing React Native versions ahead of the chosen stable Expo SDK.
@@ -184,7 +185,7 @@ Guidelines:
 - Keep route files thin; move business logic into features/domain services.
 - Colocate feature-specific tests and UI when that improves maintainability.
 - Do not create unused folders or dependencies solely to match this example.
-- Add `android/` and `ios/` only when generated or required by the selected workflow; decide whether they are committed or regenerated through Continuous Native Generation and document that policy. For SDK 57, note that `expo prebuild` cleans/regenerates native directories by default; do not keep manual changes exclusively in disposable native files.
+- Add `android/` and `ios/` only when generated or required by the selected workflow; decide whether they are committed or regenerated through Continuous Native Generation and document that policy. Since SDK 57, note that `expo prebuild` cleans/regenerates native directories by default; do not keep manual changes exclusively in disposable native files.
 - Prefer a single route root (`app/` or `src/app/`), not both; follow Expo Router precedence rules.
 
 ## Coding Standards
@@ -420,6 +421,27 @@ Constraints recorded from this change:
 - Final professional models are an art dependency (fox first, wolf second); the provisional GLBs are pipeline fixtures only, and the professional visual objective is **NOT MET** until the final models are integrated and validated.
 - Polygon, texture, memory and FPS budgets are hypotheses until measured on identified devices.
 
+Evidence from the OpenSpec change `upgrade-expo-sdk-58` (2026-10-30, patch versions updated 2026-11-05). Platform upgrade only: Expo SDK 58 (`expo` 58.0.23), RN 0.88.1, React 19.3.0, `react-native-gesture-handler` 3.3.0, `expo-gl` 58.0.4, `expo-asset` 58.0.20, `expo-file-system` 58.0.13; `three` stays **0.170.0** and `@react-three/fiber` stays 9.8.2. Details live in `mobile/README.md`.
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest 36 suites / 428 tests, `tsc`, `expo lint`, `expo install --check`, `expo-doctor` (20/20), `expo export --platform ios` | PASS: GLBs bundled with MD5 equal to the sources; pan rotation callbacks covered with the Gesture Handler 3 hook API |
+| iOS | Expo Go SDK 58, iPhone | **PENDING**: device run not yet recorded on SDK 58 |
+| Android | none | **NOT VALIDATED** (no physical device) |
+
+Constraints recorded from this change:
+- The SDK 58 test tooling is part of the upgrade: Jest 30, `@testing-library/react-native` 14 (async `render`, `renderHook`, `fireEvent`, `act`) with `test-renderer` 1.3, and `@react-native/jest-preset` 0.88.1 (peer of `jest-expo` 58).
+- On this Windows setup `npx expo install --fix` installed `expo` but then failed with `ERESOLVE` because it updates packages one by one; install the full SDK set (from `node_modules/expo/bundledNativeModules.json`) in one `npm install`, never with `--force` or `--legacy-peer-deps`, and restore exact pins (`react`, `react-native`, `react-native-reanimated`, `react-native-worklets`) if npm rewrites them to `^`.
+- `npx expo start --tunnel` needs `expo login` on SDK 58; `--tunnel ngrok` keeps the legacy tunnel.
+
+Evidence from the OpenSpec change `professional-fox-model` (PET-004, 2026-11-05). `pet_fox.glb` is integrated for testing behind the closed `ENABLE_PROFESSIONAL_FOX` gate; no dependency was added. Details live in `mobile/README.md`.
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest 36 suites / 434 tests, `tsc`, `expo lint`, `expo export --platform ios`; `expo install --check` and `expo-doctor` (20/20) on the same dependencies before the v14 model | PASS: asset contract, proportions, neck clearance, budgets, color borders, display pose, color binding; GLBs bundled with MD5 equal to the sources |
+| iOS | Expo Go SDK 58, iPhone | **PENDING**: the professional fox and its skinned display pose have not been run on a device |
+| Android | none | **NOT VALIDATED** (no physical device) |
+
 Example separation:
 
 ```text
@@ -444,7 +466,7 @@ src/features/avatar/
 
 ### Component Tests
 
-- Use React Native Testing Library with a compatible Jest preset.
+- Use React Native Testing Library with a compatible Jest preset. From v14 its `render`, `renderHook`, `fireEvent` and `act` are async: always `await` them.
 - Test observable behavior, accessibility labels, interactions, loading, and error states.
 - Avoid asserting implementation details or excessive snapshots.
 

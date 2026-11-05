@@ -78,6 +78,20 @@ describe('petSpecies', () => {
     );
   });
 
+  it('uses the FIDUVI reference colors as fox defaults', () => {
+    expect(PET_SPECIES.fox.defaults.bodyColor).toBe('#F36B2B');
+    expect(PET_SPECIES.fox.defaults.eyeColor).toBe('#19A595');
+  });
+
+  it('keeps the wolf defaults of PET-002', () => {
+    expect(PET_SPECIES.wolf.defaults).toEqual({
+      bodyColor: '#54A0FF',
+      eyeColor: '#FECA57',
+      eyeSize: 'normal',
+      earSize: 'small',
+    });
+  });
+
   it('defines the fixed light tail tip accent for the fox', () => {
     expect(PET_SPECIES.fox.accentColors?.tailTip).toMatch(/^#[0-9A-Fa-f]{6}$/);
   });

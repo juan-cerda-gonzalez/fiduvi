@@ -8,3 +8,7 @@ export const PROVISIONAL_FOX_GLB_ASSET: number = require('../../../../assets/mod
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 export const PROVISIONAL_WOLF_GLB_ASSET: number = require('../../../../assets/models/pets/provisional/pet_provisional_wolf.glb');
+
+/** Professional FIDUVI fox (PET-004), shown only when `ENABLE_PROFESSIONAL_FOX` is open. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+export const PROFESSIONAL_FOX_GLB_ASSET: number = require('../../../../assets/models/pets/fox/pet_fox.glb');
