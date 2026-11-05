@@ -89,6 +89,32 @@ The head MUST NOT rest directly on the torso: the professional fox MUST show a n
 - **WHEN** the bounding boxes of `Head`, `Neck` and `Body` are measured
 - **THEN** the clearance between `Head` and `Body`, the height of `Neck` and its width relative to the head are within the tested limits
 
+### Requirement: Size options reach every morphing mesh
+`eyeSize` MUST drive the `eyeSize_large` morph target and `earSize` the `earSize_large` morph target on every mesh of the model that has them, not only on the contract eye and ear nodes, so the iris, pupil, catchlights, lash line and eyelid scale together. The `blink` morph MUST stay at 0.
+
+#### Scenario: Large eyes on the real asset
+- **GIVEN** the professional fox GLB
+- **WHEN** `eyeSize` is `large` and `earSize` is `large`
+- **THEN** every mesh with `eyeSize_large` or `earSize_large` has that influence at 1 and every `blink` influence is 0
+
+### Requirement: Color swatches fit the screen
+The color picker MUST wrap its swatches onto more rows when they do not fit the screen width, keeping every swatch whole and at least 44x44 points.
+
+#### Scenario: Eight colors on a phone
+- **WHEN** the picker shows the palette on a screen narrower than the swatch row
+- **THEN** the row wraps instead of clipping the first and last swatches
+
+### Requirement: Trustworthy diagnostics report
+The diagnostics report MUST say when the display pose was requested but not applied because the model has no `Pose_Display` clip. Selecting the current pose again MUST do nothing, and "Run again" MUST reload the model so the status returns from `loading`. The screen MUST offer eye color, eye size and ear size controls, so the device run can check them on the gated professional fox.
+
+#### Scenario: Model without the clip
+- **WHEN** the display pose is requested on a ready model without `Pose_Display`
+- **THEN** the report says that the pose was not applied
+
+#### Scenario: Run again
+- **WHEN** "Run again" is pressed with the same model and pose
+- **THEN** the production model is remounted and reports its status again
+
 ### Requirement: Professional fox mobile budget
 The professional fox GLB MUST have at most 25,000 triangles, at most 14 materials, at most 22 bones in one skin and a file size of at most 1.5 MB, and MUST use only glTF extensions allowed by the PET-003 contract.
 

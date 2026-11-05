@@ -32,6 +32,7 @@ const readyState = (poseIssues: readonly string[] = []): PetGltfState => ({
   scene: createPetFixture(),
   supportedOptions: { eyeSize: ['normal', 'large'], earSize: ['small', 'large'] },
   poseIssues,
+  poseApplied: true,
 });
 
 describe('GlbPetModel', () => {
@@ -98,6 +99,7 @@ describe('GlbPetModel', () => {
       'error',
       [{ code: 'missing-model', message: 'parse failed: boom' }],
       [],
+      false,
     );
 
     onStatusChange.mockClear();
@@ -105,9 +107,12 @@ describe('GlbPetModel', () => {
     await render(
       <GlbPetModel config={config} source={source} Fallback={Fallback} onStatusChange={onStatusChange} />,
     );
-    expect(onStatusChange).toHaveBeenCalledWith('ready', [], [
-      'Display pose track targets the missing node "Bone_Tail_9"',
-    ]);
+    expect(onStatusChange).toHaveBeenCalledWith(
+      'ready',
+      [],
+      ['Display pose track targets the missing node "Bone_Tail_9"'],
+      true,
+    );
   });
 
   it('asks for the display pose by default and for the bind pose when requested', async () => {

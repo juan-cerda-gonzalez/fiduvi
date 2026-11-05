@@ -19,12 +19,20 @@ export type DiagnosticsSnapshot = {
   readonly poseMode?: 'display' | 'bind';
   /** Display pose tracks that could not be applied; informative, they do not fail the verdict. */
   readonly poseIssues?: readonly string[];
+  /** Whether the production path really applied the display pose; `false` with no clip in the model. */
+  readonly poseApplied?: boolean;
 };
 
 const POSE_LABELS: Readonly<Record<'display' | 'bind', string>> = {
   display: 'display (Pose_Display)',
   bind: 'bind (rig rest pose)',
 };
+const POSE_NOT_APPLIED_LABEL = 'display requested, NOT applied (no Pose_Display clip)';
+
+function describePose(snapshot: DiagnosticsSnapshot, poseMode: 'display' | 'bind'): string {
+  const isMissing = poseMode === 'display' && snapshot.productionPath === 'ready' && snapshot.poseApplied === false;
+  return isMissing ? POSE_NOT_APPLIED_LABEL : POSE_LABELS[poseMode];
+}
 
 type Verdict = 'PASS' | 'FAIL' | 'PENDING';
 
@@ -67,7 +75,7 @@ export function formatDiagnosticsReport(snapshot: DiagnosticsSnapshot): string {
   }
   lines.push(`Procedural fallback: ${snapshot.productionPath === 'fallback' ? 'ACTIVE' : 'not active'}`);
   if (snapshot.poseMode !== undefined) {
-    lines.push(`Pose: ${POSE_LABELS[snapshot.poseMode]}`);
+    lines.push(`Pose: ${describePose(snapshot, snapshot.poseMode)}`);
   }
   (snapshot.poseIssues ?? []).forEach((issue) => lines.push(`- pose: ${issue}`));
   (snapshot.load.animationWarnings ?? []).forEach((warning) => lines.push(`- warning: ${warning}`));

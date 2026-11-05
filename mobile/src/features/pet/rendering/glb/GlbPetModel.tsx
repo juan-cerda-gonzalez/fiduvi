@@ -16,13 +16,14 @@ export type GlbModelStatus = 'loading' | 'ready' | 'error';
 type GlbPetModelProps = SpeciesModelProps & {
   source: PetGltfSource;
   /**
-   * Reports each status change with the validation or load issues and the display pose tracks that
-   * could not be applied (used by the diagnostics screen).
+   * Reports each status change with the validation or load issues, the display pose tracks that
+   * could not be applied and whether the display pose is shown (used by the diagnostics screen).
    */
   onStatusChange?: (
     status: GlbModelStatus,
     issues: readonly PetModelIssue[],
     poseIssues: readonly string[],
+    poseApplied: boolean,
   ) => void;
   /** Model rendered when the GLB cannot be loaded or fails validation. */
   Fallback: (props: SpeciesModelProps) => React.JSX.Element;
@@ -60,6 +61,7 @@ export function GlbPetModel({
       state.status,
       state.status === 'error' ? state.issues : [],
       state.status === 'ready' ? state.poseIssues : [],
+      state.status === 'ready' && state.poseApplied,
     );
     if (state.status === 'ready') {
       if (__DEV__ && state.poseIssues.length > 0) {

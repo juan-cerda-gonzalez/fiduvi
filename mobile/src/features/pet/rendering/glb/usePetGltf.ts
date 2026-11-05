@@ -16,6 +16,8 @@ export type PetGltfState =
       readonly supportedOptions: ModelSupportedOptions;
       /** Tracks of the display pose that could not be applied (the model is still shown). */
       readonly poseIssues: readonly string[];
+      /** `false` when the bind pose is shown: the pose was turned off or the model has no `Pose_Display`. */
+      readonly poseApplied: boolean;
     }
   | { readonly status: 'error'; readonly issues: readonly PetModelIssue[] };
 
@@ -89,9 +91,15 @@ export function usePetGltf(
           return;
         }
         // Validation runs on the bind pose; the pose is written to this instance's own bones only.
-        const poseIssues = withDisplayPose ? applyDisplayPose(instance.scene).issues : [];
+        const pose = withDisplayPose ? applyDisplayPose(instance.scene) : { applied: false, issues: [] };
         release = instance.release;
-        setState({ status: 'ready', scene: instance.scene, supportedOptions, poseIssues });
+        setState({
+          status: 'ready',
+          scene: instance.scene,
+          supportedOptions,
+          poseIssues: pose.issues,
+          poseApplied: pose.applied,
+        });
       })
       .catch((error: unknown) => {
         if (!isCancelled) {

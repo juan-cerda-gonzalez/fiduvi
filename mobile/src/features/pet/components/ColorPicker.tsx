@@ -42,7 +42,7 @@ export function ColorPicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
   swatch: {
     width: SWATCH_SIZE,
     height: SWATCH_SIZE,

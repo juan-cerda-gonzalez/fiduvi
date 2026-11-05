@@ -15,6 +15,9 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Group } from 'three';
 
+import { ColorPicker } from '../components/ColorPicker';
+import { OptionToggle } from '../components/OptionToggle';
+import { EAR_SIZE_OPTIONS, EYE_SIZE_OPTIONS } from '../components/PetCustomizationPanel';
 import { PET_COLORS, createDefaultPetConfig } from '../domain/petConfig';
 import type { PetConfig } from '../domain/petConfig';
 import { GlbPetModel } from '../rendering/glb/GlbPetModel';
@@ -22,13 +25,11 @@ import type { GlbModelStatus } from '../rendering/glb/GlbPetModel';
 import type { PetModelIssue } from '../rendering/glb/validatePetModel';
 import type { PetRotation } from '../rendering/petRotation';
 import { usePetRotation } from '../rendering/usePetRotation';
-import { DIAGNOSTICS_TARGETS, DIAGNOSTICS_TARGET_IDS } from './diagnosticsTargets';
-import type { DiagnosticsTargetId } from './diagnosticsTargets';
+import { DIAGNOSTICS_TARGETS, DIAGNOSTICS_TARGET_IDS, diagnosticsModelKey } from './diagnosticsTargets';
+import type { DiagnosticsPoseMode, DiagnosticsTargetId } from './diagnosticsTargets';
 import { formatDiagnosticsReport } from './formatDiagnosticsReport';
 import type { DiagnosticsSnapshot } from './formatDiagnosticsReport';
 import { useGlbDiagnostics } from './useGlbDiagnostics';
-
-type PoseMode = 'display' | 'bind';
 
 // Same framing as PetScene, so the GLB is judged under the production lights and scale.
 const DISPLAY_SCALE = 1.4;
@@ -38,11 +39,13 @@ type DiagnosticsSceneProps = {
   rotation: PetRotation;
   config: PetConfig;
   target: DiagnosticsTargetId;
-  poseMode: PoseMode;
+  poseMode: DiagnosticsPoseMode;
+  runId: number;
   onStatusChange: (
     status: GlbModelStatus,
     issues: readonly PetModelIssue[],
     poseIssues: readonly string[],
+    poseApplied: boolean,
   ) => void;
 };
 
@@ -51,6 +54,7 @@ function DiagnosticsScene({
   config,
   target,
   poseMode,
+  runId,
   onStatusChange,
 }: DiagnosticsSceneProps): React.JSX.Element {
   const groupRef = useRef<Group>(null);
@@ -70,7 +74,7 @@ function DiagnosticsScene({
       <group ref={groupRef}>
         <group position={[0, DISPLAY_OFFSET_Y, 0]} scale={DISPLAY_SCALE}>
           <GlbPetModel
-            key={`${target}:${poseMode}`}
+            key={diagnosticsModelKey(target, poseMode, runId)}
             config={config}
             source={{ asset, isFinal }}
             Fallback={Fallback}
@@ -93,20 +97,22 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const { rotation, gesture } = usePetRotation();
   const [target, setTarget] = useState<DiagnosticsTargetId>('professionalFox');
-  const [poseMode, setPoseMode] = useState<PoseMode>('display');
+  const [poseMode, setPoseMode] = useState<DiagnosticsPoseMode>('display');
   const [runId, setRunId] = useState(0);
   const [bodyColor, setBodyColor] = useState<string | null>(null);
+  const [faceOptions, setFaceOptions] = useState<Partial<Pick<PetConfig, 'eyeColor' | 'eyeSize' | 'earSize'>>>({});
   const [production, setProduction] = useState<{
     status: GlbModelStatus;
     issues: readonly PetModelIssue[];
     poseIssues: readonly string[];
-  }>({ status: 'loading', issues: [], poseIssues: [] });
+    poseApplied: boolean;
+  }>({ status: 'loading', issues: [], poseIssues: [], poseApplied: false });
   const [imageState, setImageState] = useState('pending');
 
   const { asset, label, speciesId, isFinal } = DIAGNOSTICS_TARGETS[target];
   const diagnostics = useGlbDiagnostics(asset, runId, isFinal);
   const defaultConfig = createDefaultPetConfig(speciesId);
-  const config: PetConfig = bodyColor === null ? defaultConfig : { ...defaultConfig, bodyColor };
+  const config: PetConfig = { ...defaultConfig, ...(bodyColor === null ? {} : { bodyColor }), ...faceOptions };
 
   const firstImage = diagnostics.images[0];
   const reactNativeImage =
@@ -128,12 +134,13 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
       production.status === 'error' ? 'fallback' : production.status === 'ready' ? 'ready' : 'loading',
     poseMode,
     poseIssues: production.poseIssues,
+    poseApplied: production.poseApplied,
   };
   const reportText = formatDiagnosticsReport(snapshot);
 
   const selectTarget = (next: DiagnosticsTargetId): void => {
     setTarget(next);
-    setProduction({ status: 'loading', issues: [], poseIssues: [] });
+    setProduction({ status: 'loading', issues: [], poseIssues: [], poseApplied: false });
     setImageState('pending');
     setRunId((current) => current + 1);
   };
@@ -148,7 +155,10 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
               config={config}
               target={target}
               poseMode={poseMode}
-              onStatusChange={(status, issues, poseIssues) => setProduction({ status, issues, poseIssues })}
+              runId={runId}
+              onStatusChange={(status, issues, poseIssues, poseApplied) =>
+                setProduction({ status, issues, poseIssues, poseApplied })
+              }
             />
           </Canvas>
         </View>
@@ -184,8 +194,11 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
               accessibilityLabel={mode === 'display' ? 'Show the display pose' : 'Show the bind pose'}
               accessibilityState={{ selected: mode === poseMode }}
               onPress={() => {
-                setPoseMode(mode);
-                setProduction({ status: 'loading', issues: [], poseIssues: [] });
+                // The same pose keeps the model mounted, so it would never report `ready` again.
+                if (mode !== poseMode) {
+                  setPoseMode(mode);
+                  setProduction({ status: 'loading', issues: [], poseIssues: [], poseApplied: false });
+                }
               }}
               style={[styles.button, mode === poseMode && styles.buttonSelected]}
             >
@@ -207,6 +220,26 @@ export function PetGlbDiagnosticsScreen(): React.JSX.Element {
             />
           ))}
         </View>
+
+        <Text style={styles.heading}>Eye color</Text>
+        <ColorPicker
+          label="Eye"
+          colors={PET_COLORS}
+          selectedColor={config.eyeColor}
+          onSelect={(eyeColor) => setFaceOptions((current) => ({ ...current, eyeColor }))}
+        />
+        <OptionToggle
+          label="Eye size"
+          options={EYE_SIZE_OPTIONS}
+          selected={config.eyeSize}
+          onSelect={(eyeSize) => setFaceOptions((current) => ({ ...current, eyeSize }))}
+        />
+        <OptionToggle
+          label="Ear size"
+          options={EAR_SIZE_OPTIONS}
+          selected={config.earSize}
+          onSelect={(earSize) => setFaceOptions((current) => ({ ...current, earSize }))}
+        />
 
         <Text style={styles.heading}>Embedded PNG (decoded by React Native Image)</Text>
         {firstImage === undefined ? (

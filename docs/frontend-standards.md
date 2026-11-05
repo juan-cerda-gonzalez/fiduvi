@@ -438,7 +438,7 @@ Evidence from the OpenSpec change `professional-fox-model` (PET-004, 2026-11-05)
 
 | Platform | Runtime | Result |
 | --- | --- | --- |
-| Automated | Jest 36 suites / 434 tests, `tsc`, `expo lint`, `expo export --platform ios`; `expo install --check` and `expo-doctor` (20/20) on the same dependencies before the v14 model | PASS: asset contract, proportions, neck clearance, budgets, color borders, display pose, color binding; GLBs bundled with MD5 equal to the sources |
+| Automated | Jest 36 suites / 441 tests, `tsc`, `expo lint`, `expo export --platform ios`; `expo install --check` and `expo-doctor` (20/20) on the same dependencies before the v14 model | PASS: asset contract, proportions, neck clearance, budgets, color borders, display pose, color binding; GLBs bundled with MD5 equal to the sources |
 | iOS | Expo Go SDK 58, iPhone | **PENDING**: the professional fox and its skinned display pose have not been run on a device |
 | Android | none | **NOT VALIDATED** (no physical device) |
 

@@ -118,6 +118,22 @@ describe('formatDiagnosticsReport', () => {
     expect(text).toContain('RESULT: PASS');
   });
 
+  it('says that the display pose was not applied when the ready model has no clip', () => {
+    const text = formatDiagnosticsReport({ ...baseSnapshot, poseMode: 'display', poseApplied: false });
+    expect(text).toContain('Pose: display requested, NOT applied (no Pose_Display clip)');
+    expect(text).not.toContain('Pose: display (Pose_Display)');
+  });
+
+  it('does not claim a missing pose while the model is still loading', () => {
+    const text = formatDiagnosticsReport({
+      ...baseSnapshot,
+      productionPath: 'loading',
+      poseMode: 'display',
+      poseApplied: false,
+    });
+    expect(text).not.toContain('NOT applied');
+  });
+
   it('names the bind pose when the display pose is turned off', () => {
     expect(formatDiagnosticsReport({ ...baseSnapshot, poseMode: 'bind' })).toContain('Pose: bind (rig rest pose)');
   });

@@ -275,8 +275,9 @@ The professional visual objective for the fox is **NOT MET** until C and D pass.
    - The fox stands in the **relaxed pose** (arms down along the body, head slightly tilted, tail to one side): orange body with fur grain, cream chest, face and tail tip, dark ear tips, forearms, lower legs and paws, teal eyes with highlights, open smile.
    - Drag one finger over the 3D area: it rotates.
    - Tap the body color buttons: only the orange fur changes; chest, face, tail tip, ear tips and paws keep their colors.
+   - Tap the **eye color** swatches: only the irises change. Set **Eye size** to Large: iris, pupil, highlights, lash line and eyelid grow together, and the pupil stays visible. Set **Ear size** to Large: both ears grow.
    - Tap **Bind pose (A)**: the arms open to 45 degrees (technical rig pose, never shown in the app); tap **Display pose** to return.
-4. In the report check `RESULT: PASS`, `Texture decode: ok`, `Pose: display (Pose_Display)` and no `- pose:` lines.
+4. In the report check `RESULT: PASS`, `Texture decode: ok`, `Pose: display (Pose_Display)` and no `- pose:` lines. `display requested, NOT applied` means that the model has no pose clip: normal for the provisional models, a failure for the professional fox.
 5. Tap **Share report** and paste the text in the chat, and send screenshots of the front and of a rotated view. Note how smooth the rotation feels for about 30 seconds (frame rate is not measured automatically).
 6. Optional: tap **Provisional fox** to compare with the current model.
 
@@ -286,7 +287,7 @@ The professional visual objective for the fox is **NOT MET** until C and D pass.
 
 | Check | Result |
 | --- | --- |
-| Jest | 36 suites, 434 tests: PASS |
+| Jest | 36 suites, 441 tests: PASS |
 | `npx tsc --noEmit`, `npx expo lint` | PASS |
 | Professional fox GLB (Node parse) | PASS: validator, 12 region materials with the reference colors, proportions, neck clearance, 23,970 triangles, 1.34 MB, smooth color borders, limb radius profile, one 512x512 fur texture, 22 bones in an A-pose, morphs `eyeSize_large` / `earSize_large` / `blink` at 0, `Pose_Display` relaxes the arms, seamless skin, body color changes only `mat_body` |
 | `npx expo install --check`, `npx expo-doctor` | 17/18 on 2026-10-29 (Expo patch releases on SDK 57); **PASS, 20/20 on 2026-11-05** on SDK 58 after the `upgrade-expo-sdk-58` change; PET-004 added no dependency; `three` still **0.170.0** |

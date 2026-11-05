@@ -87,6 +87,16 @@ describe('usePetGltf', () => {
     const last = states[states.length - 1];
     expect(upperArmRotationOf(last).angleTo(DISPLAY_POSE_ARM_ROTATION)).toBeLessThan(1e-3);
     expect(last.status === 'ready' && last.poseIssues).toEqual([]);
+    expect(last.status === 'ready' && last.poseApplied).toBe(true);
+  });
+
+  it('reports that the display pose was not applied when the model has no clip', async () => {
+    const cache = createPetModelCache<number>(() => Promise.resolve(createPetFixture()));
+    const { states } = await mount(cache, 1);
+
+    const last = states[states.length - 1];
+    expect(last.status).toBe('ready');
+    expect(last.status === 'ready' && last.poseApplied).toBe(false);
   });
 
   it('keeps the bind pose when the display pose is turned off', async () => {
@@ -96,7 +106,9 @@ describe('usePetGltf', () => {
       create(<Probe asset={1} cache={cache} applyDisplayPose={false} onState={(s) => states.push(s)} />);
     });
 
-    expect(upperArmRotationOf(states[states.length - 1]).angleTo(new Quaternion())).toBeLessThan(1e-3);
+    const last = states[states.length - 1];
+    expect(upperArmRotationOf(last).angleTo(new Quaternion())).toBeLessThan(1e-3);
+    expect(last.status === 'ready' && last.poseApplied).toBe(false);
   });
 
   it('reports an error for a corrupt asset without throwing', async () => {

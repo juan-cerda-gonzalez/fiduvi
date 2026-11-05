@@ -6,6 +6,12 @@ import type { SpeciesModelProps } from '../rendering/speciesModelProps';
 
 export const DIAGNOSTICS_TARGET_IDS = ['provisionalFox', 'professionalFox', 'provisionalWolf'] as const;
 export type DiagnosticsTargetId = (typeof DIAGNOSTICS_TARGET_IDS)[number];
+export type DiagnosticsPoseMode = 'display' | 'bind';
+
+/** A new key remounts the production model, which is what makes it report its status again. */
+export function diagnosticsModelKey(target: DiagnosticsTargetId, poseMode: DiagnosticsPoseMode, runId: number): string {
+  return `${target}:${poseMode}:${runId}`;
+}
 
 export type DiagnosticsTarget = {
   readonly label: string;

@@ -9,12 +9,12 @@ import { SpeciesSelector } from './SpeciesSelector';
 
 const MAX_PANEL_HEIGHT_RATIO = 0.45;
 
-const EYE_SIZE_OPTIONS: readonly { value: EyeSize; label: string }[] = [
+export const EYE_SIZE_OPTIONS: readonly { value: EyeSize; label: string }[] = [
   { value: 'normal', label: 'Normal' },
   { value: 'large', label: 'Large' },
 ];
 
-const EAR_SIZE_OPTIONS: readonly { value: EarSize; label: string }[] = [
+export const EAR_SIZE_OPTIONS: readonly { value: EarSize; label: string }[] = [
   { value: 'small', label: 'Small' },
   { value: 'large', label: 'Large' },
 ];

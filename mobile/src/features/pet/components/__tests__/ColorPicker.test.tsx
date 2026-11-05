@@ -71,6 +71,11 @@ describe('ColorPicker', () => {
     expect(screen.getByRole('button', { name: 'Eye Coral color' })).toBeTruthy();
   });
 
+  it('wraps the swatches onto more rows when they do not fit the screen', async () => {
+    await renderPicker();
+    expect(StyleSheet.flatten(screen.root?.props.style).flexWrap).toBe('wrap');
+  });
+
   it('keeps every touch target at least 44x44 points', async () => {
     await renderPicker();
     screen.getAllByRole('button').forEach((button) => {

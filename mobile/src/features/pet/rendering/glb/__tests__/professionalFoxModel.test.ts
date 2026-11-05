@@ -358,6 +358,34 @@ describe('professional fox display pose', () => {
 });
 
 describe('applyPetConfig on the professional fox', () => {
+  function influencesOf(scene: Object3D, morphName: string): number[] {
+    const influences: number[] = [];
+    scene.traverse((node) => {
+      const mesh = node as Mesh;
+      const index = mesh.morphTargetDictionary?.[morphName];
+      if (index !== undefined) {
+        influences.push((mesh.morphTargetInfluences as number[])[index]);
+      }
+    });
+    return influences;
+  }
+
+  it('drives the size morphs on every mesh that has them and leaves blink at 0', async () => {
+    const scene = await loadFox();
+
+    applyPetConfig(scene, { ...createDefaultPetConfig('fox'), eyeSize: 'large', earSize: 'large' });
+
+    expect(influencesOf(scene, 'eyeSize_large').length).toBeGreaterThan(2);
+    expect(influencesOf(scene, 'eyeSize_large').every((influence) => influence === 1)).toBe(true);
+    expect(influencesOf(scene, 'earSize_large').every((influence) => influence === 1)).toBe(true);
+    expect(influencesOf(scene, 'blink').every((influence) => influence === 0)).toBe(true);
+
+    applyPetConfig(scene, { ...createDefaultPetConfig('fox'), eyeSize: 'normal', earSize: 'small' });
+
+    expect(influencesOf(scene, 'eyeSize_large').every((influence) => influence === 0)).toBe(true);
+    expect(influencesOf(scene, 'earSize_large').every((influence) => influence === 0)).toBe(true);
+  });
+
   it('tints only mat_body and mat_eye and keeps every fixed region color', async () => {
     const scene = await loadFox();
     const materials = materialsByName(scene);
