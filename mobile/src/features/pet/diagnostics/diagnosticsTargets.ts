@@ -23,8 +23,8 @@ export type DiagnosticsTarget = {
 };
 
 /**
- * Models the temporary diagnostics screen can load through the production path. The professional fox
- * is reachable here while its `ENABLE_PROFESSIONAL_FOX` gate is closed, so it can be checked on a device.
+ * Models the temporary diagnostics screen can load through the production path. Every model is
+ * reachable here whatever its gate says, so it can be checked on a device.
  */
 export const DIAGNOSTICS_TARGETS: Readonly<Record<DiagnosticsTargetId, DiagnosticsTarget>> = {
   provisionalFox: {

@@ -17,8 +17,10 @@ export const ENABLE_GLB_WOLF = true;
 
 /**
  * Activation gate for the professional FIDUVI fox (PET-004, `assets/models/pets/fox/pet_fox.glb`).
- * Closed: the fox uses the provisional GLB exactly as before. It opens only after the user approves
- * the art and the iPhone run in Expo Go passes; until then the model is checked through the
- * `/pet-diagnostics` screen. `ENABLE_GLB_FOX = false` still forces the procedural fox.
+ * It was opened on 2026-11-09 after the user approved the v14 art (2026-11-05) and reported that the
+ * eight-point iPhone 12 Pro Max (iOS 26.6.2) run in Expo Go passed (user statement, no report text;
+ * see `mobile/README.md`). Android is NOT validated and frame rate was not measured. Set it to
+ * `false` to go back to the provisional fox GLB; `ENABLE_GLB_FOX = false` still forces the
+ * procedural fox.
  */
-export const ENABLE_PROFESSIONAL_FOX = false;
+export const ENABLE_PROFESSIONAL_FOX = true;

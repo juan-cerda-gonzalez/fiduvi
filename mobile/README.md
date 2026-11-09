@@ -48,7 +48,7 @@ Evidence (2026-11-05, after updating the 10 packages `expo install --check` repo
 | 1 | Jest 36 suites / 428 tests, `tsc`, `expo lint` | PASS. One full run reported 2 failed suites with all 428 tests passing, right after the dependency update and during a parallel `expo export`; the message was not captured and it did not reproduce in the next 4 full runs (one with a cold cache, one with a cold cache and a parallel export), so the cause is **not identified** |
 | 1 | `expo install --check`, `expo-doctor` | PASS (up to date, 20/20) |
 | 2 | `expo export --platform ios` | PASS: 1756 modules, Hermes bundle 5.5 MB, the 3 GLBs bundled with MD5 equal to the sources |
-| 3 | iPhone, Expo Go SDK 58: app opens, species switching, customization, rotation, `/pet-diagnostics` (provisional fox, professional fox display/bind, wolf) with `RESULT: PASS` and `Texture decode: ok` | **PENDING** (user device) |
+| 3 | iPhone, Expo Go SDK 58: app opens, species switching, customization, rotation, `/pet-diagnostics` (provisional fox, professional fox display/bind, wolf) with `RESULT: PASS` and `Texture decode: ok` | **PARTIAL (2026-11-09)**, iPhone 12 Pro Max, iOS 26.6.2, Expo Go SDK 58, user statement (no report text or screenshot): the app bundles and opens, and the professional fox passes its 8 checks (see PET-004 below). Species switching, the provisional fox and the wolf on SDK 58 are **not confirmed** |
 | 3 | Android | **NOT VALIDATED** (no device) |
 
 Device run on SDK 58: close every terminal opened before the Node upgrade, then from `mobile/` run `npx expo start --clear` (same Wi-Fi as the iPhone; otherwise `npx expo login` and `npx expo start --tunnel`, or `npx expo start --tunnel ngrok`). Scan the QR code with the iPhone camera, then check the home screen and the diagnostics screen as described in the PET-004 section below.
@@ -256,16 +256,16 @@ On each device record: model, OS version, available memory, runtime (Expo Go), c
 
 ## Professional FIDUVI fox (change `professional-fox-model`, PET-004)
 
-The professional fox `assets/models/pets/fox/pet_fox.glb` is built by `tools/blender/generate_fiduvi_fox.py` from the reference sheet `docs/reference/pet-004/` (see `tools/blender/README.md` to regenerate it). It is integrated **for testing only**: the gate `ENABLE_PROFESSIONAL_FOX` is `false`, so the main screen still shows the provisional fox, and the license record stays `provisional: true` until the art is approved and the iPhone run passes.
+The professional fox `assets/models/pets/fox/pet_fox.glb` is built by `tools/blender/generate_fiduvi_fox.py` from the reference sheet `docs/reference/pet-004/` (see `tools/blender/README.md` to regenerate it). The gate `ENABLE_PROFESSIONAL_FOX` was opened on 2026-11-09, so the main screen shows the professional fox, and its license record is `provisional: false`. Rollback: set the gate to `false` to go back to the provisional fox GLB (`ENABLE_GLB_FOX = false` forces the procedural fox).
 
 | State | Status |
 | --- | --- |
 | A. Pipeline extensions (contract v2, display pose, palette, gate, diagnostics) | Implemented and unit tested |
-| B. Professional fox GLB | Generated (v14: softer color borders, continuous limbs and a visible neck after user feedback), bundled, gate closed |
+| B. Professional fox GLB | Generated (v14: softer color borders, continuous limbs and a visible neck after user feedback), bundled, **gate open** |
 | C. Art approval by the user | **Approved 2026-11-05** (user statement, v14, renders in `docs/evidence/pet-004/`) |
-| D. iPhone validation in Expo Go | **Pending**; Android NOT VALIDATED (no device) |
+| D. iPhone validation in Expo Go | **PASS 2026-11-09** on iOS (user statement, see Level 3 below); Android NOT VALIDATED (no device) |
 
-The professional visual objective for the fox is **NOT MET** until C and D pass.
+The professional visual objective for the fox is **MET** (2026-11-09) on iOS. The wolf stays **NOT MET**.
 
 ### How to test the professional fox on the iPhone (Expo Go)
 
@@ -300,9 +300,21 @@ The professional visual objective for the fox is **NOT MET** until C and D pass.
 | Provisional fox | Bundled; `3f9f335b780d6943483f960384f0057a` equals the source: PASS |
 | Reference sheet | Not present in the export (SHA-256 search): PASS |
 
-**Level 3 - Physical device**: pending (see the steps above). Android: NOT VALIDATED.
+**Level 3 - Physical device (2026-11-09)**: iPhone 12 Pro Max, iOS 26.6.2, Expo Go SDK 58, `/pet-diagnostics` with the professional fox (v14). Evidence type: **user statement** (the user confirmed the 8 checks; no report text or screenshot was provided).
 
-Blender renders (display pose, bind pose, deformation, blink, reference and provisional comparisons) are in `docs/evidence/pet-004/`. In-app iPhone screenshots are **pending**; they go in the same folder when the user provides them.
+| Check | Result |
+| --- | --- |
+| Load: `RESULT: PASS`, `Texture decode: ok`, no fallback | PASS (user statement) |
+| `Pose: display (Pose_Display)`; relaxed pose without tears | PASS (user statement) |
+| Rotation feels smooth for 30 seconds | PASS (user observation); frame rate **NOT MEASURED** |
+| Body color changes only the orange fur | PASS (user statement) |
+| Eye color changes only the irises | PASS (user statement) |
+| Large eyes with a visible pupil | PASS (user statement) |
+| Large ears | PASS (user statement) |
+| Load time and memory | **NOT MEASURED** |
+| Android | **NOT VALIDATED** (no device) |
+
+Blender renders (display pose, bind pose, deformation, blink, reference and provisional comparisons) are in `docs/evidence/pet-004/`. In-app iPhone screenshots are **pending** (not provided); they go in the same folder when the user provides them.
 
 ### PET-004 limitations
 

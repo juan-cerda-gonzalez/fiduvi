@@ -25,8 +25,8 @@ Visual design sheet for the definitive FIDUVI pets, written **before** the final
 | Wolf design | **Approved by the user on 2026-10-21** (mockup renders); original interpretation of `lobo.jpg` traits; GLB not built yet |
 | Concept images (`zorro.jpg`, `lobo.jpg`) | References only, never copied, traced or used as textures; origin and license unconfirmed (open question Q7) |
 | FIDUVI fox reference sheet (PET-004) | Stored in `docs/reference/pet-004/` (AI-generated concept for FIDUVI, authorized 2026-10-29, see `ORIGIN.md`); modeling reference only, never a texture. Supersedes the toy-style fox design for the professional fox |
-| Professional fox (PET-004) | **In progress**: v14 GLB integrated for testing behind the closed `ENABLE_PROFESSIONAL_FOX` gate; artistic result approved by the user on 2026-11-05; iPhone run pending |
-| Professional visual objective | **NOT MET** until a final model is approved and validated on devices |
+| Professional fox (PET-004) | **Accepted 2026-11-09**: artistic result (v14) approved by the user on 2026-11-05; iPhone run in Expo Go passed (user statement); `ENABLE_PROFESSIONAL_FOX` open; Android NOT VALIDATED |
+| Professional visual objective | **MET for the fox on iOS** (2026-11-09); **NOT MET** for the wolf |
 
 ## Style
 

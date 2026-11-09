@@ -39,8 +39,8 @@
 ## 5. Device validation (MANDATORY - AGENT MUST EXECUTE what is possible)
 
 - [x] 5.1 Prepare the run: steps in `mobile/README.md` (note: `--tunnel` now needs `expo login`, or use `--tunnel ngrok`). Done 2026-10-30: section "Expo SDK 58" in `mobile/README.md`
-- [ ] 5.2 **PENDING (user device)**: iPhone in Expo Go SDK 58: app opens, species switching, customization, rotation, `/pet-diagnostics` (provisional fox, professional fox display/bind, wolf) with `RESULT: PASS` and `Texture decode: ok`; record device, OS, Expo Go SDK, date, evidence type
-- [ ] 5.3 If the 3D stack fails on the device: record FAIL with the real error and present options for approval (no silent stack change)
+- [ ] 5.2 **PARTIAL (2026-11-09, user statement)**: iPhone 12 Pro Max, iOS 26.6.2, Expo Go SDK 58: the app bundles and opens and the professional fox passes its checks; species switching, provisional fox and wolf on SDK 58 NOT confirmed. Full check: iPhone in Expo Go SDK 58: app opens, species switching, customization, rotation, `/pet-diagnostics` (provisional fox, professional fox display/bind, wolf) with `RESULT: PASS` and `Texture decode: ok`; record device, OS, Expo Go SDK, date, evidence type
+- [x] 5.3 If the 3D stack fails on the device: record FAIL with the real error and present options for approval (no silent stack change) — not applicable: the 3D stack did not fail on the device (professional fox PASS, 2026-11-09)
 - [ ] 5.4 **BLOCKED / NOT VALIDATED**: Android (no device)
 - [x] 5.5 E2E with Maestro or Detox: not applicable (no harness)
 
@@ -48,8 +48,8 @@
 
 - [x] 6.1 `docs/frontend-standards.md`: version snapshot (SDK 58, RN 0.88.1, React 19.3.0, GH 3) and the SDK 58 3D evidence row. Done 2026-10-30 (snapshot, SDK 58 changelog link, evidence block with iOS PENDING, install and tunnel constraints, Testing Library 14 async rule); `update-docs` run
 - [x] 6.2 `docs/development_guide.md`: Node.js >= 22.13 prerequisite
-- [ ] 6.3 `mobile/README.md`: versions, upgrade notes, device evidence. Versions, notes and level 1-2 evidence written 2026-10-30; the device evidence row stays PENDING until 5.2
-- [ ] 6.4 Unblock PET-004 task 9.2 in `openspec/changes/professional-fox-model/tasks.md` once 5.2 passes
+- [x] 6.3 `mobile/README.md`: versions, upgrade notes, device evidence. Versions, notes and level 1-2 evidence written 2026-10-30; the device evidence row stays PENDING until 5.2 — **Result (2026-11-09):** device evidence row written as PARTIAL (see 5.2)
+- [x] 6.4 Unblock PET-004 task 9.2 in `openspec/changes/professional-fox-model/tasks.md` once 5.2 passes — **Result (2026-11-09):** PET-004 task 9.2 closed; the professional fox part of 5.2 passed
 
 ## 7. Blocked or external items
 

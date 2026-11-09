@@ -434,12 +434,12 @@ Constraints recorded from this change:
 - On this Windows setup `npx expo install --fix` installed `expo` but then failed with `ERESOLVE` because it updates packages one by one; install the full SDK set (from `node_modules/expo/bundledNativeModules.json`) in one `npm install`, never with `--force` or `--legacy-peer-deps`, and restore exact pins (`react`, `react-native`, `react-native-reanimated`, `react-native-worklets`) if npm rewrites them to `^`.
 - `npx expo start --tunnel` needs `expo login` on SDK 58; `--tunnel ngrok` keeps the legacy tunnel.
 
-Evidence from the OpenSpec change `professional-fox-model` (PET-004, 2026-11-05). `pet_fox.glb` is integrated for testing behind the closed `ENABLE_PROFESSIONAL_FOX` gate; no dependency was added. Details live in `mobile/README.md`.
+Evidence from the OpenSpec change `professional-fox-model` (PET-004, 2026-11-05 and 2026-11-09). `pet_fox.glb` is shown on the main screen since the `ENABLE_PROFESSIONAL_FOX` gate was opened on 2026-11-09; no dependency was added. Details live in `mobile/README.md`.
 
 | Platform | Runtime | Result |
 | --- | --- | --- |
 | Automated | Jest 36 suites / 441 tests, `tsc`, `expo lint`, `expo export --platform ios`; `expo install --check` and `expo-doctor` (20/20) on the same dependencies before the v14 model | PASS: asset contract, proportions, neck clearance, budgets, color borders, display pose, color binding; GLBs bundled with MD5 equal to the sources |
-| iOS | Expo Go SDK 58, iPhone | **PENDING**: the professional fox and its skinned display pose have not been run on a device |
+| iOS | Expo Go SDK 58, iPhone 12 Pro Max, iOS 26.6.2 | **PASS (2026-11-09, user statement)**: load, texture, skinned display pose without tears, rotation, body and eye color, eye and ear size; frame rate, load time and memory NOT MEASURED |
 | Android | none | **NOT VALIDATED** (no physical device) |
 
 Example separation:

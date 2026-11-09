@@ -267,6 +267,10 @@ The professional fox GLB MUST NOT be integrated before the user approves its Ble
 - **WHEN** the iPhone validation of the professional fox has not been reported
 - **THEN** the license record stays `provisional: true` and the README records the device validation as pending
 
+#### Scenario: Art approved and device validation passed
+- **WHEN** the user approved the artistic result and reported that the iPhone run in Expo Go passed
+- **THEN** `ENABLE_PROFESSIONAL_FOX` is true, the license record is `provisional: false`, the README records the fox visual objective as MET for iOS with the evidence type (user statement or report text), and Android stays NOT VALIDATED
+
 ### Requirement: Comparison evidence
 The change MUST produce, under `docs/evidence/pet-004/`, Blender renders of the professional fox in the display pose (front, three-quarter, side, back), the bind pose, deformation poses, a side-by-side comparison with the provisional fox using the same camera and lighting, and a side-by-side comparison with the matching views of the reference sheet (turnaround, hero face, HAPPY expression), each PNG at most 1024 pixels wide. Each modeling iteration presented to the user MUST include the reference comparison. In-app screenshots from the iPhone MUST be added when the user provides them; when they are not provided the README MUST record them as pending. The diagnostics screen MUST allow switching between the provisional and the professional fox asset when `__DEV__` is true.
 

@@ -21,8 +21,8 @@ function asGlb(descriptor: SpeciesModelDescriptor): GlbDescriptor {
 }
 
 describe('professional fox activation gate', () => {
-  it('ships closed until the iPhone validation of the professional fox passes', () => {
-    expect(ENABLE_PROFESSIONAL_FOX).toBe(false);
+  it('ships open after the iPhone validation of the professional fox passed', () => {
+    expect(ENABLE_PROFESSIONAL_FOX).toBe(true);
   });
 
   it('keeps the provisional fox GLB when the professional gate is closed', () => {

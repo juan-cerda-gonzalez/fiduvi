@@ -189,10 +189,10 @@ The professional fox additionally passes the visual acceptance checklist in `doc
 | T6 | `Pose_Display` relaxes the arms; feet on the ground | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
 | T7 | Body color changes only `mat_body` | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
 | T8 | Bundled by Metro; reference sheet not bundled | PASS (2026-11-05) | `expo export` record in `mobile/README.md` |
-| V1-V8 | Visual checklist items | Pending | `docs/evidence/pet-004/` |
+| V1-V8 | Visual checklist items | PASS (2026-11-09), with the limitations listed in `mobile/README.md` ("PET-004 limitations": fur without strands, small marks where zones meet, armpit pinch with the arm fully raised) | Renders in `docs/evidence/pet-004/`, user approval of v14 and the iPhone run (user statements) |
 | V9 | Approved by the user | PASS (2026-11-05, v14) | User statement |
-| D1 | iPhone: load, texture, pose, rotation, colors, morphs | Pending | `mobile/README.md` |
-| D2 | iPhone: 30 s rotation frame rate | Pending | `mobile/README.md` |
+| D1 | iPhone: load, texture, pose, rotation, colors, morphs | PASS (2026-11-09, iPhone 12 Pro Max, iOS 26.6.2, Expo Go SDK 58) | User statement, `mobile/README.md` |
+| D2 | iPhone: 30 s rotation frame rate | PASS by user observation (smooth); frame rate NOT MEASURED | User statement |
 | D3 | Android | NOT VALIDATED (no device) | |
 
 ## Adding a species
