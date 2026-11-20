@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Blender tooling (automatic .blend backups and Python caches)
+*.blend1
+__pycache__/

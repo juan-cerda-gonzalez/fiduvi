@@ -1,76 +1,30 @@
 /**
  * @jest-environment node
  */
-import fs from 'fs';
 import path from 'path';
-import { Box3, LoadingManager, Texture, Vector3 } from 'three';
-import type { Mesh, Object3D, SkinnedMesh } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Box3, Vector3 } from 'three';
+import type { Mesh, Object3D } from 'three';
 
 import { applyPetConfig } from '../applyPetConfig';
 import { RIG_BONE_NAMES } from '../../../domain/petModelContract';
 import { createDefaultPetConfig } from '../../../domain/petConfig';
-import { extractPetRoot } from '../extractPetRoot';
 import { validatePetModel } from '../validatePetModel';
+import {
+  meshesOf,
+  normalsByPosition,
+  parseGlb as parse,
+  readGlb as readGlbFile,
+  skinnedMeshesOf as skinnedMeshes,
+  triangleCount,
+} from '../testing/glbTestUtils';
+import type { GlbFile } from '../testing/glbTestUtils';
 
 const MODELS_DIR = path.resolve(__dirname, '../../../../../../assets/models/pets/provisional');
 const FILES = ['pet_provisional_fox.glb', 'pet_provisional_wolf.glb'];
 const TOY_FILES = FILES;
 
-type GlbDocument = {
-  extensionsUsed?: string[];
-  images?: { mimeType: string; bufferView: number }[];
-  materials: { name: string; pbrMetallicRoughness: { baseColorTexture?: unknown } }[];
-  meshes: { primitives: { material: number; attributes: Record<string, number>; indices?: number }[] }[];
-  accessors?: { count: number }[];
-  skins?: { joints: number[] }[];
-};
-
-function readGlb(fileName: string): { buffer: ArrayBuffer; document: GlbDocument } {
-  const file = fs.readFileSync(path.join(MODELS_DIR, fileName));
-  const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-  const jsonLength = file.readUInt32LE(12);
-  const document = JSON.parse(file.subarray(20, 20 + jsonLength).toString('utf8')) as GlbDocument;
-  return { buffer, document };
-}
-
-/**
- * Node has no image decoding, so textures are replaced by empty ones. Decoding embedded PNGs on a
- * device is a separate proof (tasks 3.6 and 3.7); this test checks the model structure only.
- */
-function createManagerWithStubTextures(): LoadingManager {
-  const manager = new LoadingManager();
-  manager.addHandler(/.*/, {
-    load: (_url: string, onLoad: (texture: Texture) => void) => onLoad(new Texture()),
-  } as never);
-  return manager;
-}
-
-function parse(buffer: ArrayBuffer): Promise<Object3D> {
-  (globalThis as { self?: unknown }).self = globalThis;
-  return new Promise((resolve, reject) => {
-    new GLTFLoader(createManagerWithStubTextures()).parse(
-      buffer,
-      '',
-      (gltf) => resolve(extractPetRoot(gltf.scene)),
-      reject,
-    );
-  });
-}
-
-/**
- * A node whose mesh uses several materials is loaded as a Group with one Mesh per material (the
- * zones of the same surface). This returns the meshes of a node, or the node itself if it is one.
- */
-function meshesOf(scene: Object3D, name: string): Mesh[] {
-  const node = scene.getObjectByName(name);
-  const found: Mesh[] = [];
-  node?.traverse((child) => {
-    if ((child as Mesh).isMesh === true) {
-      found.push(child as Mesh);
-    }
-  });
-  return found;
+function readGlb(fileName: string): GlbFile {
+  return readGlbFile(path.join(MODELS_DIR, fileName));
 }
 
 describe.each(FILES)('provisional model %s', (fileName) => {
@@ -140,12 +94,6 @@ describe.each(TOY_FILES)('stylized provisional model %s', (fileName) => {
     'mat_paws',
   ];
   const MAX_TRIANGLES = 25000;
-
-  function triangleCount(document: GlbDocument): number {
-    return document.meshes
-      .flatMap((mesh) => mesh.primitives)
-      .reduce((total, primitive) => total + (document.accessors?.[primitive.indices ?? 0]?.count ?? 0) / 3, 0);
-  }
 
   it('is rounded: every body part has far more vertices than a box', async () => {
     const scene = await parse(readGlb(fileName).buffer);
@@ -233,16 +181,6 @@ describe.each(FILES)('default morph state of %s', (fileName) => {
 describe.each(TOY_FILES)('provisional rig %s', (fileName) => {
   const MAX_BONES = 70;
 
-  function skinnedMeshes(scene: Object3D): SkinnedMesh[] {
-    const found: SkinnedMesh[] = [];
-    scene.traverse((node) => {
-      if ((node as SkinnedMesh).isSkinnedMesh === true) {
-        found.push(node as SkinnedMesh);
-      }
-    });
-    return found;
-  }
-
   it('has an Armature node and a single skin with at most 70 bones', async () => {
     const { buffer, document } = readGlb(fileName);
     const scene = await parse(buffer);
@@ -299,23 +237,6 @@ describe.each(TOY_FILES)('seamless skin %s', (fileName) => {
   const MIN_SHARED_VERTICES_ARM = 8;
   const MIN_AGREEING_NORMALS = 0.95;
   const MAX_NORMAL_ANGLE_DEGREES = 12;
-
-  function normalsByPosition(scene: Object3D, name: string): Map<string, Vector3> {
-    const byPosition = new Map<string, Vector3>();
-    meshesOf(scene, name).forEach((mesh) => {
-      const positions = mesh.geometry.attributes.position;
-      const normals = mesh.geometry.attributes.normal;
-      for (let index = 0; index < positions.count; index += 1) {
-        const key = [positions.getX(index), positions.getY(index), positions.getZ(index)]
-          .map((value) => Math.round(value * 1000))
-          .join(',');
-        if (!byPosition.has(key)) {
-          byPosition.set(key, new Vector3(normals.getX(index), normals.getY(index), normals.getZ(index)).normalize());
-        }
-      }
-    });
-    return byPosition;
-  }
 
   it.each(NEIGHBOURS)('%s and %s share their boundary vertices', async (first, second) => {
     const scene = await parse(readGlb(fileName).buffer);

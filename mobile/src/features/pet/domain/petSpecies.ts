@@ -69,7 +69,7 @@ export function hasProceduralProportions(
   return definition.proportions !== undefined && definition.accentColors !== undefined;
 }
 
-const [, ORANGE, YELLOW, GREEN, BLUE] = PET_COLORS.map((color) => color.hex);
+const [, , YELLOW, , BLUE, , FIDUVI_ORANGE, FIDUVI_TEAL] = PET_COLORS.map((color) => color.hex);
 
 export const PET_SPECIES: Readonly<Record<SpeciesId, ProceduralSpeciesDefinition>> = {
   wolf: {
@@ -97,7 +97,7 @@ export const PET_SPECIES: Readonly<Record<SpeciesId, ProceduralSpeciesDefinition
   fox: {
     id: 'fox',
     label: 'Fox',
-    defaults: { bodyColor: ORANGE, eyeColor: GREEN, eyeSize: 'normal', earSize: 'small' },
+    defaults: { bodyColor: FIDUVI_ORANGE, eyeColor: FIDUVI_TEAL, eyeSize: 'normal', earSize: 'small' },
     supported: { eyeSize: EYE_SIZES, earSize: EAR_SIZES },
     proportions: {
       bodyRadius: 0.4,

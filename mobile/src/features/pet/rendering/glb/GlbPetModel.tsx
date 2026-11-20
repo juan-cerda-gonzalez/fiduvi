@@ -15,14 +15,25 @@ export type GlbModelStatus = 'loading' | 'ready' | 'error';
 
 type GlbPetModelProps = SpeciesModelProps & {
   source: PetGltfSource;
-  /** Reports each status change with the validation or load issues (used by the diagnostics screen). */
-  onStatusChange?: (status: GlbModelStatus, issues: readonly PetModelIssue[]) => void;
+  /**
+   * Reports each status change with the validation or load issues, the display pose tracks that
+   * could not be applied and whether the display pose is shown (used by the diagnostics screen).
+   */
+  onStatusChange?: (
+    status: GlbModelStatus,
+    issues: readonly PetModelIssue[],
+    poseIssues: readonly string[],
+    poseApplied: boolean,
+  ) => void;
   /** Model rendered when the GLB cannot be loaded or fails validation. */
   Fallback: (props: SpeciesModelProps) => React.JSX.Element;
+  /** Shows the relaxed `Pose_Display` pose (default); `false` shows the bind pose (diagnostics only). */
+  displayPose?: boolean;
 };
 
+/** Precise bounds follow the posed skinned vertices, so a posed model is framed by its real size. */
 function computeFramingScale(scene: Object3D): number {
-  const size = new Box3().setFromObject(scene).getSize(new Vector3());
+  const size = new Box3().setFromObject(scene, true).getSize(new Vector3());
   return size.y > 0 ? TARGET_MODEL_HEIGHT / size.y : 1;
 }
 
@@ -33,8 +44,9 @@ export function GlbPetModel({
   onReady,
   onStatusChange,
   visible = true,
+  displayPose = true,
 }: GlbPetModelProps): React.JSX.Element | null {
-  const state = usePetGltf(source);
+  const state = usePetGltf(source, undefined, { applyDisplayPose: displayPose });
   const scene = state.status === 'ready' ? state.scene : null;
   const framingScale = useMemo(() => (scene === null ? 1 : computeFramingScale(scene)), [scene]);
 
@@ -45,8 +57,16 @@ export function GlbPetModel({
   }, [scene, config]);
 
   useEffect(() => {
-    onStatusChange?.(state.status, state.status === 'error' ? state.issues : []);
+    onStatusChange?.(
+      state.status,
+      state.status === 'error' ? state.issues : [],
+      state.status === 'ready' ? state.poseIssues : [],
+      state.status === 'ready' && state.poseApplied,
+    );
     if (state.status === 'ready') {
+      if (__DEV__ && state.poseIssues.length > 0) {
+        console.warn('Pet GLB display pose partially applied:', JSON.stringify(state.poseIssues));
+      }
       onReady?.();
     } else if (state.status === 'error') {
       if (__DEV__) {

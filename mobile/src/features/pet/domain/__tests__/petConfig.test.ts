@@ -9,7 +9,7 @@ import type { PetConfig } from '../petConfig';
 import { PET_SPECIES, SPECIES_IDS } from '../petSpecies';
 
 describe('petConfig', () => {
-  it('exposes the approved palette of six colors in order', () => {
+  it('exposes the approved palette in order, with the FIDUVI reference colors last', () => {
     expect(PET_COLORS.map((color) => color.hex)).toEqual([
       '#FF6B6B',
       '#FF9F43',
@@ -17,6 +17,8 @@ describe('petConfig', () => {
       '#1DD1A1',
       '#54A0FF',
       '#A55EEA',
+      '#F36B2B',
+      '#19A595',
     ]);
   });
 

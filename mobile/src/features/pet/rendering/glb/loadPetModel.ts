@@ -34,6 +34,8 @@ function parseGlb(buffer: ArrayBuffer): Promise<Object3D> {
         const extensionsUsed = (gltf.parser.json as { extensionsUsed?: string[] }).extensionsUsed;
         const root = extractPetRoot(gltf.scene);
         root.userData[GLTF_EXTENSIONS_KEY] = extensionsUsed ?? [];
+        // Clones keep `animations` (Object3D.copy), so every cached instance shares the clips.
+        root.animations = gltf.animations;
         resolve(root);
       },
       (error) => reject(error instanceof Error ? error : new Error(String(error))),

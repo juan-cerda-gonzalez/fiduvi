@@ -1,6 +1,8 @@
 import {
+  DISPLAY_POSE_CLIP_NAME,
   OPTIONAL_MATERIAL_IDS,
   PET_MODEL_CONTRACT_VERSION,
+  RESERVED_ANIMATION_CLIP_NAMES,
   PET_MODEL_MORPH_TARGETS,
   PET_MODEL_NODE_NAMES,
   REQUIRED_MATERIAL_IDS,
@@ -9,8 +11,21 @@ import {
 } from '../petModelContract';
 
 describe('petModelContract', () => {
-  it('defines a contract version', () => {
-    expect(PET_MODEL_CONTRACT_VERSION).toBeGreaterThanOrEqual(1);
+  it('is at contract version 2', () => {
+    expect(PET_MODEL_CONTRACT_VERSION).toBe(2);
+  });
+
+  it('adds the version 2 optional materials for ear tips, mouth, tongue and eye catchlights', () => {
+    expect(OPTIONAL_MATERIAL_IDS).toEqual(
+      expect.arrayContaining(['mat_ear_tip', 'mat_mouth', 'mat_tongue', 'mat_eye_shine']),
+    );
+  });
+
+  it('reserves the display pose and the future animation clip names', () => {
+    expect(DISPLAY_POSE_CLIP_NAME).toBe('Pose_Display');
+    expect([...RESERVED_ANIMATION_CLIP_NAMES].sort()).toEqual(
+      ['Pose_Display', 'Idle', 'Breathe', 'Blink', 'Walk', 'Run', 'Stretch', 'Celebrate'].sort(),
+    );
   });
 
   it('requires the body and eye materials', () => {
@@ -60,6 +75,7 @@ describe('petModelContract', () => {
     expect(PET_MODEL_MORPH_TARGETS).toEqual({
       eyeSizeLarge: 'eyeSize_large',
       earSizeLarge: 'earSize_large',
+      blink: 'blink',
     });
   });
 

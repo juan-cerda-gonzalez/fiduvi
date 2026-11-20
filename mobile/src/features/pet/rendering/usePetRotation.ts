@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Gesture } from 'react-native-gesture-handler';
+import { usePanGesture } from 'react-native-gesture-handler';
 import type { PanGesture } from 'react-native-gesture-handler';
 
 import { PetRotation } from './petRotation';
@@ -15,10 +15,12 @@ type UsePetRotationResult = {
 export function usePetRotation(): UsePetRotationResult {
   const [rotation] = useState<PetRotation>(() => new PetRotation(INITIAL_YAW_RADIANS));
 
-  const gesture = Gesture.Pan()
-    .runOnJS(true)
-    .onBegin(() => rotation.begin())
-    .onUpdate((event) => rotation.update(event.translationX, event.translationY));
+  // `PetRotation` is a plain object read in `useFrame`, so the callbacks must run on the JS thread.
+  const gesture = usePanGesture({
+    runOnJS: true,
+    onBegin: () => rotation.begin(),
+    onUpdate: (event) => rotation.update(event.translationX, event.translationY),
+  });
 
   return { rotation, gesture };
 }

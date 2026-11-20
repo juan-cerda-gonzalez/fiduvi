@@ -52,7 +52,10 @@ The professional visual objective is **NOT MET** until C and D are done. The con
 
 ## Asset contract
 
-Contract version: **1**.
+Contract version: **2** (PET-004, `professional-fox-model`). Version 2 only adds optional items, so every version 1 model stays valid:
+- optional materials `mat_ear_tip`, `mat_mouth`, `mat_tongue`, `mat_eye_shine`;
+- optional morph target `blink` (eyelids; 0 open, 1 closed);
+- reserved animation clip names `Pose_Display`, `Idle`, `Breathe`, `Blink`, `Walk`, `Run`, `Stretch`, `Celebrate`. A clip with another name does not reject the model; it is listed as a warning in the load report.
 
 ### File
 - Binary glTF 2.0 (`.glb`), exported from Blender, stored under `mobile/assets/models/pets/<group>/`.
@@ -86,14 +89,18 @@ Additional meshes (chest, muzzle, paws, hands) are allowed under `Pet`. Names ar
 | `mat_tail_tip` | if the art has it | no | Fox: light tail tip |
 | `mat_nose` | if the art has it | no | |
 | `mat_inner_ear` | if the art has it | no | |
-| `mat_paws` | if the art has it | no | |
+| `mat_paws` | if the art has it | no | Professional fox: forearms, lower legs and paws |
+| `mat_ear_tip` | if the art has it | no | Contract v2. Professional fox: dark ear backs and tips |
+| `mat_mouth` | if the art has it | no | Contract v2. Mouth interior |
+| `mat_tongue` | if the art has it | no | Contract v2. Tongue mesh `Tongue` |
+| `mat_eye_shine` | if the art has it | no | Contract v2. White eye catchlights (provisional models use `mat_tail_tip`) |
 
 Every region that exists in the art MUST use its own material, so future stories can make chest, muzzle, tail and details customizable without re-authoring the model. Material names must be unique across the file.
 
 ### Space
 - Y-up, **+Z forward**, 1 unit = 1 meter, transforms applied (scale 1, rotation 0), root scale 1.
 - Origin at the center of the feet, lowest vertex at y = 0 (tolerance 1 cm).
-- Rest pose: A-pose or T-pose, documented per model.
+- Rest pose: A-pose or T-pose, documented per model. The professional fox uses an **A-pose** bind pose (upper arms 30-60 degrees below horizontal) that is never shown in the app; the displayed pose comes from the `Pose_Display` clip (see Rig and animation readiness).
 - The app scales the model to a fixed display height, so absolute size is not critical, but proportions between parts are.
 
 ## Customization
@@ -116,6 +123,8 @@ Every region that exists in the art MUST use its own material, so future stories
 - Fox and wolf use the same bone names so that animation clips can be shared (assumption, open question Q9).
 - Animation clips are not part of this change. Target clips for later: idle, walk, run, jump, squat.
 - Weights normalized, at most 4 influences per vertex, no unapplied modifiers.
+- **Display pose (contract v2):** a model MAY include the clip `Pose_Display`, a single keyframe with tracks only for contract bones. The app samples it at t = 0 and applies it once to each instance's bones after loading (no `AnimationMixer`, no per-frame work); framing uses the posed bounds. A model without it is shown in its bind pose.
+- **Reserved clips (contract v2):** `Idle`, `Breathe`, `Blink`, `Walk`, `Run`, `Stretch`, `Celebrate` for later stories; the morph target `blink` closes the eyelids.
 
 ## Textures and materials
 
@@ -165,6 +174,26 @@ A final model is accepted only when all items pass:
 - [ ] Loads, switches and rotates in Expo Go on one physical device per platform; results recorded in `mobile/README.md`.
 - [ ] Measured frame rate, load time and memory recorded; budgets updated.
 - [ ] License record complete and commercial use verified.
+
+### Professional fox (PET-004) acceptance
+
+The professional fox additionally passes the visual acceptance checklist in `docs/pet-visual-design.md` ("Professional fox (PET-004)"). Every item, technical and visual, is recorded as **PASS**, **FAIL** or **NOT VALIDATED** with its evidence (test name, render file, iPhone screenshot or user statement). The fox stays `provisional: true` and PET-004 is not complete until the user approves the artistic result and the iPhone run in Expo Go passes; a model that only loads and renders is not accepted.
+
+| # | Item | Result | Evidence |
+| --- | --- | --- | --- |
+| T1 | Validator: no issues, armature, A bind pose | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T2 | Region materials and authored colors | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T3 | Proportions within ranges | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T4 | Budgets: triangles, materials, bones, texture, size | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T5 | Morphs `eyeSize_large`, `earSize_large`, `blink` at 0; slots | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T6 | `Pose_Display` relaxes the arms; feet on the ground | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T7 | Body color changes only `mat_body` | PASS (2026-11-05) | `professionalFoxModel.test.ts` |
+| T8 | Bundled by Metro; reference sheet not bundled | PASS (2026-11-05) | `expo export` record in `mobile/README.md` |
+| V1-V8 | Visual checklist items | PASS (2026-11-09), with the limitations listed in `mobile/README.md` ("PET-004 limitations": fur without strands, small marks where zones meet, armpit pinch with the arm fully raised) | Renders in `docs/evidence/pet-004/`, user approval of v14 and the iPhone run (user statements) |
+| V9 | Approved by the user | PASS (2026-11-05, v14) | User statement |
+| D1 | iPhone: load, texture, pose, rotation, colors, morphs | PASS (2026-11-09, iPhone 12 Pro Max, iOS 26.6.2, Expo Go SDK 58) | User statement, `mobile/README.md` |
+| D2 | iPhone: 30 s rotation frame rate | PASS by user observation (smooth); frame rate NOT MEASURED | User statement |
+| D3 | Android | NOT VALIDATED (no device) | |
 
 ## Adding a species
 

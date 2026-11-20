@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial } from 'three';
+import { AnimationClip, Mesh, MeshStandardMaterial } from 'three';
 import type { Object3D } from 'three';
 
 import { createPetModelCache } from '../petModelCache';
@@ -41,6 +41,18 @@ describe('petModelCache', () => {
 
     expect(geometryOf(first.scene, 'Body')).toBe(geometryOf(second.scene, 'Body'));
     expect(firstMaterial(first.scene, 'mat_body')).not.toBe(firstMaterial(second.scene, 'mat_body'));
+  });
+
+  it('keeps the animation clips of the source and shares them between instances', async () => {
+    const source = createPetFixture();
+    const displayPose = new AnimationClip('Pose_Display', 0, []);
+    source.animations = [displayPose];
+    const cache = createPetModelCache<string>(() => Promise.resolve(source));
+    const first = await cache.acquire('fox');
+    const second = await cache.acquire('fox');
+
+    expect(first.scene.animations).toEqual([displayPose]);
+    expect(second.scene.animations[0]).toBe(displayPose);
   });
 
   it('keeps meshes that shared a material sharing one cloned material', async () => {

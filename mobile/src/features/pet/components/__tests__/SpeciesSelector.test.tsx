@@ -7,15 +7,15 @@ import { SpeciesSelector } from '../SpeciesSelector';
 
 const MIN_TOUCH_TARGET = 44;
 
-function renderSelector(selectedSpeciesId: SpeciesId = 'wolf') {
+async function renderSelector(selectedSpeciesId: SpeciesId = 'wolf') {
   const onSelect = jest.fn<void, [SpeciesId]>();
-  render(<SpeciesSelector selectedSpeciesId={selectedSpeciesId} onSelect={onSelect} />);
+  await render(<SpeciesSelector selectedSpeciesId={selectedSpeciesId} onSelect={onSelect} />);
   return { onSelect };
 }
 
 describe('SpeciesSelector', () => {
-  it('renders one accessible button per defined species', () => {
-    renderSelector();
+  it('renders one accessible button per defined species', async () => {
+    await renderSelector();
     SPECIES_IDS.forEach((speciesId) => {
       expect(
         screen.getByRole('button', { name: `${PET_SPECIES[speciesId].label} species` }),
@@ -24,15 +24,15 @@ describe('SpeciesSelector', () => {
     expect(screen.getAllByRole('button')).toHaveLength(SPECIES_IDS.length);
   });
 
-  it('emits the id of the pressed species', () => {
-    const { onSelect } = renderSelector('wolf');
-    fireEvent.press(screen.getByRole('button', { name: 'Fox species' }));
+  it('emits the id of the pressed species', async () => {
+    const { onSelect } = await renderSelector('wolf');
+    await fireEvent.press(screen.getByRole('button', { name: 'Fox species' }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith('fox');
   });
 
-  it.each(SPECIES_IDS)('marks only %s as selected when it is the selected species', (selected) => {
-    renderSelector(selected);
+  it.each(SPECIES_IDS)('marks only %s as selected when it is the selected species', async (selected) => {
+    await renderSelector(selected);
     SPECIES_IDS.forEach((speciesId) => {
       const button = screen.getByRole('button', {
         name: `${PET_SPECIES[speciesId].label} species`,
@@ -41,8 +41,8 @@ describe('SpeciesSelector', () => {
     });
   });
 
-  it('keeps every touch target at least 44x44 points', () => {
-    renderSelector();
+  it('keeps every touch target at least 44x44 points', async () => {
+    await renderSelector();
     screen.getAllByRole('button').forEach((button) => {
       const style = StyleSheet.flatten(button.props.style);
       expect(style.minWidth).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);

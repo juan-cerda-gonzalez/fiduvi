@@ -7,7 +7,7 @@ This guide provides step-by-step instructions for setting up the development env
 ### Prerequisites
 
 Ensure you have the following installed:
-- **Node.js** (v16 or higher)
+- **Node.js** 22.13 or newer on the 22 line, 24.3 or newer on the 24 line, or 26 or newer (required by Expo SDK 58 for `mobile/`; verified with 22.23.4 on 2026-10-30)
 - **npm** (v8 or higher)
 - **Docker** and **Docker Compose**
 - **Git**
