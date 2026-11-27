@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { colors, typography } from '@/theme';
+
 import { SegmentedControl } from './SegmentedControl';
 
 type ToggleOption<Value extends string> = {
@@ -37,5 +39,5 @@ export function OptionToggle<Value extends string>({
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#1F2937' },
+  label: { ...typography.label, color: colors.textPrimary },
 });

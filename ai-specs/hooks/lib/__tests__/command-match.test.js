@@ -1,6 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { isGitCommitOrPush } = require('../command-match');
+const { isGitCommitOrPush, readChangeFromCommand } = require('../command-match');
+
+test('reads the change from a Bash or PowerShell prefix at the start of the command', () => {
+  assert.strictEqual(readChangeFromCommand('OPENSPEC_CHANGE=alpha git commit -m "x"'), 'alpha');
+  assert.strictEqual(readChangeFromCommand("$env:OPENSPEC_CHANGE='beta'; git push"), 'beta');
+});
+
+test('ignores OPENSPEC_CHANGE inside a commit message', () => {
+  assert.strictEqual(readChangeFromCommand('git commit -m "docs: explain OPENSPEC_CHANGE=foo usage"'), undefined);
+  assert.strictEqual(readChangeFromCommand('git commit -m "x" && echo OPENSPEC_CHANGE=foo'), undefined);
+});
+
+test('matches commits made with PowerShell here-strings', () => {
+  assert.strictEqual(isGitCommitOrPush("git commit -m @'\nmessage\n'@"), true);
+});
 
 test('matches plain git commit and git push', () => {
   assert.strictEqual(isGitCommitOrPush('git commit -m "feat: add pet"'), true);

@@ -141,7 +141,7 @@ Fast, read-only check: runs `npm run build` and `npm test` in `backend/`, counts
 ```
 The built-in review skill. Findings are reported via `ReportFindings` and automatically persisted to `openspec/changes/create-auth-services/review-findings.md` — this is what Gate C checks later, not the chat transcript.
 
-A review that runs in the background, or finds nothing, never calls `ReportFindings`, so nothing is persisted. Record it with `echo '[]' | node ai-specs/hooks/record-review.js [--change <name>]` (pipe the findings JSON array instead of `[]` when there are findings). See Gate C in `ai-specs/commands/_preconditions.md`.
+A review that runs in the background, or finds nothing, never calls `ReportFindings`. The `SubagentStop` hook `require-review-record.js` then stops it once and asks it to record its findings with `node ai-specs/hooks/record-review.js --file <findings.json> [--change <name>]` (allow-listed; use `[]` when there are no findings). That command only adds findings (a finding without a verdict counts as `CONFIRMED`, and `[]` never clears earlier findings); findings with `outcome` (fixed, skipped) are only accepted by `resolve-review.js`, which always needs user approval. With several active changes, hooks pick the one the current branch touches; `OPENSPEC_CHANGE=<name>` overrides it. See Gate C in `ai-specs/commands/_preconditions.md`.
 
 ```
 /archive create-auth-services

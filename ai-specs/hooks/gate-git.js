@@ -1,8 +1,8 @@
 const { runBuildTest } = require('./lib/run-build-test');
-const { resolveActiveChange } = require('./lib/change-context');
+const { resolveActiveChange, describeResolutionError } = require('./lib/change-context');
 const { getUnresolvedFromLatestSection } = require('./lib/review-findings');
 const { findMissingDocUpdates } = require('./lib/doc-sync');
-const { isGitCommitOrPush } = require('./lib/command-match');
+const { isGitCommitOrPush, readChangeFromCommand } = require('./lib/command-match');
 
 // PreToolUse hook for Bash(git commit *) and Bash(git push *).
 // Gate B: blocks if the build, typecheck or tests of any existing project (backend/, mobile/) fail.
@@ -28,10 +28,10 @@ process.stdin.on('end', () => {
   if (typeof command === 'string' && !isGitCommitOrPush(command)) {
     process.exit(0);
   }
-  runGates();
+  runGates(typeof command === 'string' ? command : '');
 });
 
-function runGates() {
+function runGates(command) {
   const buildResult = runBuildTest(projectRoot);
   if (!buildResult.ok) {
     console.log(JSON.stringify({
@@ -46,13 +46,18 @@ function runGates() {
       systemMessage: 'Gate C skipped via SKIP_GATE_C=1. Unresolved code-review findings, if any, were not checked.',
     }));
   } else {
-    const { name, names, error } = resolveActiveChange(projectRoot);
+    const resolution = resolveActiveChange(
+      projectRoot,
+      readChangeFromCommand(command) || process.env.OPENSPEC_CHANGE,
+      { requireTouched: true },
+    );
+    const { name, error } = resolution;
     if (name) {
       const unresolved = getUnresolvedFromLatestSection(projectRoot, name);
       if (unresolved === null) {
         console.log(JSON.stringify({
           decision: 'block',
-          reason: `Gate C failed: no /code-review findings recorded for change "${name}". Run /code-review before committing/pushing. If it already ran in the background or found nothing, record it with: echo '[]' | node ai-specs/hooks/record-review.js`,
+          reason: `Gate C failed: no /code-review findings recorded for change "${name}". Run /code-review before committing/pushing. If it already ran in the background, record exactly what it reported with: node ai-specs/hooks/record-review.js --change ${name} --file <findings.json> (use [] only for a review that found nothing)`,
         }));
         process.exit(0);
       }
@@ -63,12 +68,16 @@ function runGates() {
         }));
         process.exit(0);
       }
-    } else if (error === 'ambiguous') {
+    } else if (error === 'ambiguous' || error === 'unknown-change' || error === 'not-touched') {
+      // Fail closed: the change set belongs to a change, but Gate C cannot tell which one.
       console.log(JSON.stringify({
-        systemMessage: `Gate C could not be checked: multiple active changes (${names.join(', ')}). Verify code-review findings manually before committing/pushing.`,
+        decision: 'block',
+        reason: `Gate C could not be checked: ${describeResolutionError(resolution)}. Prefix the command with OPENSPEC_CHANGE=<change-name> (Bash) or $env:OPENSPEC_CHANGE='<change-name>'; (PowerShell).`,
       }));
+      process.exit(0);
     }
-    // error === 'no-changes' or 'openspec-unavailable': nothing to gate against, proceed.
+    // 'no-changes', 'no-related-change' (the branch touches no active change) or
+    // 'openspec-unavailable': nothing to gate against, proceed.
   }
 
   if (process.env.SKIP_GATE_D === '1') {

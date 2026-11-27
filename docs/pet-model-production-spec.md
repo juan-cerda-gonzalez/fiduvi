@@ -125,6 +125,21 @@ Every region that exists in the art MUST use its own material, so future stories
 - Weights normalized, at most 4 influences per vertex, no unapplied modifiers.
 - **Display pose (contract v2):** a model MAY include the clip `Pose_Display`, a single keyframe with tracks only for contract bones. The app samples it at t = 0 and applies it once to each instance's bones after loading (no `AnimationMixer`, no per-frame work); framing uses the posed bounds. A model without it is shown in its bind pose.
 - **Reserved clips (contract v2):** `Idle`, `Breathe`, `Blink`, `Walk`, `Run`, `Stretch`, `Celebrate` for later stories; the morph target `blink` closes the eyelids.
+- **Bone axes relied on by the code animation (UX-002, 2026-11-24):** the Hogar exercise greetings (wave, jumping jacks, high knees, lateral raises) are animated in code on top of the display pose (`rendering/animation/`), using these local axes measured on every bundled GLB:
+
+  | Bone | Axis | Motion |
+  | --- | --- | --- |
+  | `Bone_UpperArm_R` / `Bone_UpperArm_L` | +Z / −Z | raise the arm sideways and up |
+  | `Bone_UpperArm_R` / `Bone_UpperArm_L` | −X | swing the arm forward |
+  | `Bone_Hand_R` | +Z | wave the hand |
+  | `Bone_UpperLeg_R` / `Bone_UpperLeg_L` | +Z / −Z | open the leg sideways |
+  | `Bone_UpperLeg_R` / `Bone_UpperLeg_L` | −X | lift the thigh forward |
+  | `Bone_LowerLeg_R` / `Bone_LowerLeg_L` | +X | bend the knee (shin back) |
+  | `Bone_Tail_1` | Z | wag the tail sideways |
+
+  Every model MUST keep these orientations. `applyPetMotion.test.ts` checks each exercise on every bundled GLB (hands above the shoulders, feet wider apart, one foot above the other with the opposite arm forward), so a new or re-exported model that changes a bone roll fails CI.
+
+  **Arm raise limit (95°):** the professional fox has short arms and a head wider than its shoulders (head x −0.205..0.188, right shoulder x −0.125): above about 95° a hand enters the head silhouette and disappears from the front (seen on the iPhone, 2026-11-24). The code caps every sideways arm raise at 95° and a test samples every exercise on every GLB, failing if a hand enters the `Head` mesh bounds. A future model with longer arms or a narrower head could lift the limit; change `MAX_ARM_RAISE_RADIANS` only together with that test.
 
 ## Textures and materials
 

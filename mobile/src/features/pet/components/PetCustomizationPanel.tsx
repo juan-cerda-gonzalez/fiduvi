@@ -1,5 +1,7 @@
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { colors, typography } from '@/theme';
+
 import { PET_COLORS, switchSpecies } from '../domain/petConfig';
 import type { PetConfig } from '../domain/petConfig';
 import type { EarSize, EyeSize } from '../domain/petSpecies';
@@ -82,5 +84,5 @@ const styles = StyleSheet.create({
   },
   content: { padding: 16, gap: 14 },
   group: { alignItems: 'center', gap: 6 },
-  groupLabel: { fontSize: 13, fontWeight: '600', color: '#1F2937' },
+  groupLabel: { ...typography.label, color: colors.textPrimary },
 });

@@ -1,0 +1,1 @@
+../../ai-specs/hooks/require-review-record.js
