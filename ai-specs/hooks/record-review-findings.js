@@ -1,4 +1,4 @@
-const { resolveActiveChange } = require('./lib/change-context');
+const { resolveActiveChange, describeResolutionError } = require('./lib/change-context');
 const { appendReviewSection } = require('./lib/review-findings');
 
 // PostToolUse hook on ReportFindings (used internally by /code-review).
@@ -17,13 +17,11 @@ process.stdin.on('end', () => {
 
   const findings = (payload.tool_input && payload.tool_input.findings) || [];
 
-  const { name, names, error } = resolveActiveChange(process.cwd());
+  const resolution = resolveActiveChange(process.cwd());
+  const { name } = resolution;
   if (!name) {
-    const reason = error === 'ambiguous'
-      ? `multiple active changes (${names.join(', ')}) — could not tell which one this review belongs to`
-      : 'no active OpenSpec change found';
     console.log(JSON.stringify({
-      systemMessage: `Code review findings were NOT recorded to an OpenSpec change: ${reason}. Gate C will not be able to verify them before /archive or commit.`,
+      systemMessage: `Code review findings were NOT recorded to an OpenSpec change: ${describeResolutionError(resolution)}. Record them with: node ai-specs/hooks/record-review.js --change <name> --file <findings.json>`,
     }));
     process.exit(0);
   }

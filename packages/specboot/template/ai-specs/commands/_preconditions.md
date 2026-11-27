@@ -38,20 +38,26 @@ Applies to: `/archive`, `commit` skill
 Enforced mechanically by hooks (not just this instruction):
 
 - `record-review-findings.js` (`PostToolUse` on `ReportFindings`) persists every `/code-review` run to `openspec/changes/<name>/review-findings.md`.
-- `gate-git.js` (`PreToolUse` on `git commit`/`git push`) and `gate-archive.js` (`UserPromptSubmit` on `/archive`) block if:
+- `require-review-record.js` (`SubagentStop`) stops a background `/code-review` (forked skill) once when it is about to finish without recording, and tells it to record its findings with `record-review.js`.
+- `gate-git.js` (`PreToolUse` on `git commit`/`git push`, for both the Bash and the PowerShell tools) and `gate-archive.js` (`UserPromptSubmit` on `/archive`) block if:
   - no `review-findings.md` exists yet for the change (code review was never run), or
-  - the latest recorded review still has findings with `verdict: CONFIRMED` and no `outcome` set (unresolved).
+  - the latest recorded review still has findings with `verdict: CONFIRMED` and no `outcome` set (unresolved), or
+  - the change cannot be determined (fail closed, see below).
+
+**Which change a review or gate belongs to** (`ai-specs/hooks/lib/change-context.js`): an explicit name (`/archive <name>`, `--change <name>`, or `OPENSPEC_CHANGE=<name>` at the very start of the git command, `$env:OPENSPEC_CHANGE='<name>';` in PowerShell, or in the environment; for `git commit`/`git push` it must be one of the changes the branch touches, and text inside a commit message is ignored); otherwise the only active change; otherwise, with several active changes, the only one whose `openspec/changes/<name>/` folder the current branch touches (commits since `main`, staged, unstaged or untracked files). If the branch touches several active changes the result is ambiguous and the gates block until a name is given. If it touches none, `git commit`/`git push` are not gated by Gate C (unrelated work), while `/archive` without a name blocks.
 
 A finding counts as resolved once `/code-review` re-reports it with `outcome: fixed`, `skipped`, or `no_change_needed`.
 
 **Recording protocol for background and clean reviews (do this automatically):**
 
-`record-review-findings.js` only fires when `/code-review` calls `ReportFindings` in the foreground. A review that runs in the background (a forked agent), or that finds nothing, never calls it, so no `review-findings.md` is written and Gate C blocks. When a `/code-review` run finishes and `review-findings.md` was not updated:
+`record-review-findings.js` only fires when `/code-review` calls `ReportFindings`. A review that runs in the background (a forked skill), or that finds nothing, never calls it. `require-review-record.js` then asks the review itself to record before it finishes. If a `/code-review` run still finishes without updating `review-findings.md`:
 
-1. Pipe the review's findings to the recorder, using `[]` when the review found nothing:
-   `echo '<findings JSON array>' | node ai-specs/hooks/record-review.js [--change <name>]`
+1. Record the review's findings, using `[]` when the review found nothing:
+   `node ai-specs/hooks/record-review.js --file <findings.json> [--change <name>]` (or pipe the JSON array to it).
+   This command is allow-listed in `.claude/settings.json`, so it does not need a prompt.
 2. Record exactly what the review reported: never invent findings, never record `[]` for a review that did not run or that failed.
-3. After fixing findings, record the re-review the same way, with `outcome` set on the resolved findings.
+3. `record-review.js` rejects findings with `outcome`, records findings without a `verdict` as `CONFIRMED` (an unverified review still blocks), and its sections are additive: Gate C keeps every unresolved `CONFIRMED` finding recorded since the last trusted section (written by `ReportFindings` or `resolve-review.js`), so recording `[]` can never clear earlier findings.
+4. Resolving findings (`outcome: fixed`, `skipped`, `no_change_needed`) makes Gate C pass, so a re-review with outcomes is recorded with `node ai-specs/hooks/resolve-review.js` (same input), which is never allow-listed and always needs explicit user approval.
 
 **Hook filter note:** the `if` field of a hook in `.claude/settings.json` is best-effort and also fires for Bash commands Claude Code cannot parse (heredocs, loops). `gate-git.js` therefore re-checks that the command really contains `git commit` or `git push` and ignores everything else.
 

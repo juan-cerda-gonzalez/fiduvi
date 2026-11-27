@@ -1,5 +1,5 @@
 const { runBuildTest } = require('./lib/run-build-test');
-const { resolveActiveChange } = require('./lib/change-context');
+const { resolveActiveChange, describeResolutionError } = require('./lib/change-context');
 const { getUnresolvedFromLatestSection } = require('./lib/review-findings');
 
 // UserPromptSubmit hook. Only acts when the prompt is an /archive invocation.
@@ -39,11 +39,15 @@ process.stdin.on('end', () => {
     process.exit(0);
   }
 
-  const explicitName = match[1];
-  let changeName = explicitName;
-  if (!changeName) {
-    const resolved = resolveActiveChange(projectRoot);
-    changeName = resolved.name;
+  // Fail closed: without a known change Gate C cannot be checked, so archiving waits.
+  const resolution = resolveActiveChange(projectRoot, match[1]);
+  const changeName = resolution.name;
+  if (!changeName && resolution.error !== 'no-changes') {
+    console.log(JSON.stringify({
+      decision: 'block',
+      reason: `Gate C could not be checked: ${describeResolutionError(resolution)}. Run /archive <change-name> with one of the active changes.`,
+    }));
+    process.exit(0);
   }
 
   if (changeName) {

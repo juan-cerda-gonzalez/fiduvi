@@ -1,4 +1,9 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(node ai-specs/hooks/record-review.js *)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -8,15 +13,26 @@
             "type": "command",
             "if": "Bash(git commit *)",
             "command": "node ai-specs/hooks/gate-git.js",
-            "timeout": 120,
+            "timeout": 300,
             "statusMessage": "Gate B: validating build and tests before commit..."
           },
           {
             "type": "command",
             "if": "Bash(git push *)",
             "command": "node ai-specs/hooks/gate-git.js",
-            "timeout": 120,
+            "timeout": 300,
             "statusMessage": "Gate B: validating build and tests before push..."
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ai-specs/hooks/gate-git.js",
+            "timeout": 300,
+            "statusMessage": "Gates: checking for git commit or push..."
           }
         ]
       }
@@ -32,7 +48,7 @@
           {
             "type": "command",
             "command": "node ai-specs/hooks/gate-archive.js",
-            "timeout": 120,
+            "timeout": 300,
             "statusMessage": "Gate B/C: validating build, tests and review findings before archiving..."
           }
         ]
@@ -46,6 +62,17 @@
             "type": "command",
             "command": "node ai-specs/hooks/record-review-findings.js",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ai-specs/hooks/require-review-record.js",
+            "timeout": 30
           }
         ]
       }
