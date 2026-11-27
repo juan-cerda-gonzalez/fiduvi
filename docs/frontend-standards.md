@@ -129,6 +129,8 @@ Authoritative references:
 | UI | React Native core components | `View`, `Text`, `Pressable`, `TextInput`, `FlatList` |
 | Navigation | Expo Router | Preferred for new Expo apps |
 | Styling | React Native `StyleSheet` + design tokens | Existing libraries may be retained |
+| Icons | `@expo/vector-icons` (Ionicons) | Included in Expo Go; FIDUVI uses it only through the typed `AppIcon` wrapper (since UX-002) |
+| Haptics | `expo-haptics` | Included in Expo Go; FIDUVI uses it only through `src/utils/haptics.ts` (skipped on web, never throws) (since UX-002) |
 | Local state | React hooks | Default for component-local state |
 | Shared client state | Zustand, when justified | Optional, not mandatory |
 | Remote/server state | TanStack Query, when justified | Optional caching and synchronization |
@@ -441,6 +443,22 @@ Evidence from the OpenSpec change `professional-fox-model` (PET-004, 2026-11-05 
 | Automated | Jest 36 suites / 441 tests, `tsc`, `expo lint`, `expo export --platform ios`; `expo install --check` and `expo-doctor` (20/20) on the same dependencies before the v14 model | PASS: asset contract, proportions, neck clearance, budgets, color borders, display pose, color binding; GLBs bundled with MD5 equal to the sources |
 | iOS | Expo Go SDK 58, iPhone 12 Pro Max, iOS 26.6.2 | **PASS (2026-11-09, user statement)**: load, texture, skinned display pose without tears, rotation, body and eye color, eye and ear size; frame rate, load time and memory NOT MEASURED |
 | Android | none | **NOT VALIDATED** (no physical device) |
+
+Evidence from the OpenSpec change `design-system-navigation` (UX-002, 2026-11-23). Not a 3D change, but the pet now renders inside the Hogar tab of a tab navigator; the pet module and the 3D versions are unchanged. One dependency added: `@expo/vector-icons` 15.0.2 (SDK 58 bundled version, in Expo Go). Details live in `mobile/README.md`.
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest 64 suites / 739 tests, `tsc`, `expo lint`, `expo export --platform ios` | PASS (2026-11-24, including the pet setup and exercise greetings change requests); existing pet suites unchanged and green |
+| Dependencies | `expo install --check`, `expo-doctor` | **FAIL, pre-existing**: 19/20, 13 SDK 58 patch releases newer than installed (not caused by UX-002; separate update change) |
+| Web | headless Chromium 390x844 and 320x568 | Development only: 32/32 smoke checks, 0 console errors |
+| iOS | Expo Go SDK 58, iPhone 12 Pro Max, iOS 26.6.2 | **PASS (2026-11-23, user statement)**: tab navigation, register menu, forms and the 3D pet in the Hogar tab after tab switches; VoiceOver NOT TESTED; frame rate NOT MEASURED. Change request 2026-11-24 (pet setup screen, Hogar canvas mounted only while focused): **PENDING** device run |
+| Android | none | **NOT VALIDATED** (no physical device) |
+
+Constraints recorded from this change:
+- `AccessibilityInfo.sendAccessibilityEvent` is not implemented by react-native-web; call it only when it exists.
+- Pet exercise greetings (wave, jumping jacks, high knees, lateral raises) are code-driven on top of the display pose (`rendering/animation/`); it depends on the bone axes recorded in `docs/pet-model-production-spec.md` and must stay allocation-free inside `useFrame`.
+- `renderRouter` (expo-router/testing-library) hangs with Jest fake timers; shorten intervals with a module mock and use real timers instead.
+- In Expo Router 58 the custom `tabBar` receives `{ state, descriptors, emitter, navigateToTab, insets }` (`BottomTabBarProps` from `expo-router/tabs`), not the classic React Navigation `navigation` prop.
 
 Example separation:
 

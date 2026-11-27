@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-const MIN_TOUCH_TARGET = 44;
+import { colors, sizes, typography } from '@/theme';
+
+const MIN_TOUCH_TARGET = sizes.touchTarget;
 
 export type SegmentedOption<Value extends string> = {
   value: Value;
@@ -51,12 +53,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 22,
     borderWidth: 2,
-    borderColor: '#1F2937',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.textPrimary,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentSelected: { backgroundColor: '#1F2937' },
-  text: { fontSize: 15, fontWeight: '600', color: '#1F2937' },
-  textSelected: { color: '#FFFFFF' },
+  segmentSelected: { backgroundColor: colors.textPrimary },
+  text: { ...typography.label, color: colors.textPrimary },
+  textSelected: { color: colors.surface },
 });

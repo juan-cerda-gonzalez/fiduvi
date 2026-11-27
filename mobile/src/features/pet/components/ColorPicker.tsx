@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { colors } from '@/theme';
+
 import type { PetColor } from '../domain/petConfig';
 
 const SWATCH_SIZE = 44;
@@ -50,5 +52,5 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: 'transparent',
   },
-  swatchSelected: { borderColor: '#1F2937' },
+  swatchSelected: { borderColor: colors.textPrimary },
 });

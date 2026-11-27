@@ -326,7 +326,130 @@ Blender renders (display pose, bind pose, deformation, blink, reference and prov
 - **Android:** NOT VALIDATED (no device).
 - **Frame rate, load time and memory:** NOT MEASURED; the budgets stay hypotheses.
 
+## Design system and navigation (change `design-system-navigation`, UX-002)
+
+### Navigation audit (before UX-002, 2026-11-23)
+
+| Item | Before UX-002 | After UX-002 |
+| --- | --- | --- |
+| Root layout | `src/app/_layout.tsx`: `GestureHandlerRootView` + `Stack` (`headerShown: false`) | Same providers plus `SafeAreaProvider`, quick log session provider, quick log menu host and saved banner; the Stack hosts `(tabs)`, the secondary screens and the modal `log/*` forms |
+| Main screen | `src/app/index.tsx`: pet canvas + customization panel | Moved to `src/app/(tabs)/index.tsx` (Hogar tab, same `/` URL); since the 2026-11-24 change request Hogar shows **Configurar mascota** or the saved pet with a greeting, and customization lives in `/pet-setup`; pet module unchanged |
+| Tabs | none | `(tabs)` group: Hogar `/`, Entrenar `/training`, Nutrición `/nutrition`, Progreso `/progress`; custom tab bar with a central **+ Registrar** button |
+| Secondary screens | none | `/settings`, `/training/routines`, `/nutrition/history`, `/progress/measurements` |
+| Forms | none | `/log/meal`, `/log/workout`, `/log/water`, `/log/weight`, `/log/activity` (modal) |
+| Temporary routes | `src/app/pet-diagnostics.tsx` (dev-only link) | Unchanged; the dev-only link stays on the Hogar tab |
+| Styling | `StyleSheet` literals in `src/features/pet/components/*` | Design tokens in `src/theme/` |
+| Icons | none | `@expo/vector-icons` (Ionicons) through `AppIcon` |
+| Color scheme | `userInterfaceStyle: automatic` | `userInterfaceStyle: light` |
+
+### Route map
+
+```text
+src/app/
+├── _layout.tsx                 # Root Stack + providers, QuickLogMenuHost, SavedBanner, ErrorBoundary
+├── (tabs)/
+│   ├── _layout.tsx             # <Tabs tabBar={AppTabBar}> ; register button opens the quick log menu
+│   ├── index.tsx               # Hogar (/)            : no-pet empty state, or saved pet + greeting + Editar mascota; Ajustes link
+│   ├── training.tsx            # Entrenar (/training) : SectionScreen
+│   ├── nutrition.tsx           # Nutrición (/nutrition)
+│   └── progress.tsx            # Progreso (/progress)
+├── pet-setup.tsx               # /pet-setup             (Configurar mascota: preview + panel + Guardar mascota)
+├── settings.tsx                # /settings              (secondary of Hogar)
+├── training/routines.tsx       # /training/routines     (secondary of Entrenar)
+├── nutrition/history.tsx       # /nutrition/history     (secondary of Nutrición)
+├── progress/measurements.tsx   # /progress/measurements (secondary of Progreso)
+├── log/{meal,workout,water,weight,activity}.tsx   # quick log forms, presentation: 'modal'
+└── pet-diagnostics.tsx         # temporary, dev-only (unchanged)
+```
+
+`/training` (tab) and `/training/routines` (root stack) do not collide; both are asserted in `src/test/navigation/navigation.test.tsx`. Secondary screens and forms sit on the root stack above the tabs, so the tab bar and the register button are hidden there.
+
+### Design tokens and components
+
+- **Tokens** (`src/theme/`): `colors` (semantic roles derived from the fox palette: `primary` `#B8430F`, `accent` `#F36B2B`, `secondary` `#0F7A6E`, `textPrimary` `#4A2E24`...), `typography` (system font scale `display`..`caption`), `spacing` (4 pt base) and `radius`, `sizes` (`touchTarget` 44, icon sizes) and `elevation`. Read them with `useTheme()` or import `theme`; light scheme only.
+- **Contrast**: every foreground/background pair in use is declared in `src/theme/contrastPairs.ts` and checked against WCAG 2.1 AA (4.5:1 normal text, 3:1 large text and UI). The brand orange `#F36B2B` (3.0:1 on white) is only used for large accents with dark content, never for normal text.
+- **No literals**: `src/test/tokenUsage.test.ts` fails if a hex color or numeric `fontSize` appears in `src/app/`, `src/components/` or `src/features/*/components/`.
+- **Primitives** (`src/components/ui/`, barrel `index.ts`): `Screen` (safe areas, scroll, keyboard avoidance), `AppText`, `AppIcon`, `Button` (primary, secondary, ghost, destructive; loading, disabled), `IconButton`, `Card`, `TextField`, `NumberField`, `ChipSelector`, `AppModal` (bottom sheet), `ProgressBar`, `MetricIndicator`, `EmptyState`, `LoadingState`, `ErrorState`, `SpeechBubble`. They never import `expo-router` or a feature.
+- **Navigation components** (`src/components/navigation/`): `AppTabBar`, `TabBarItem`, `RegisterButton`, `NavigationLink`, `SectionScreen`, `SecondaryScreen`, `SecondaryHeader` (back control + title, shared by secondary screens and `/pet-setup`), `tabConfig.ts`.
+- **Icons**: only through `AppIcon`, which maps the closed `AppIconName` union to Ionicons glyphs (`@expo/vector-icons`, included in Expo Go). Icons without `accessibilityLabel` are decorative and hidden from screen readers.
+- **Strings**: Spanish user-facing text in `src/i18n/es.ts`, read by typed property access (a missing key is a type error). The pet customization panel keeps its English labels from PET-002 (pet module not changed by UX-002).
+
+### How to extend
+
+- **Add a tab**: add the route file under `src/app/(tabs)/`, a `Tabs.Screen` in `(tabs)/_layout.tsx`, and its label and icons in `src/components/navigation/tabConfig.ts`.
+- **Add a secondary screen**: add the route file at the root of `src/app/` (outside `(tabs)`) rendering `SecondaryScreen`, and link to it with `NavigationLink`.
+- **Add a quick log form**: add the kind and its values to `quick-log/domain/quickLogEntry.ts`, a pure validator with tests, a form component using `useQuickLogForm` and `QuickLogFormLayout`, a route in `src/app/log/`, the `Stack.Screen` entry in the root layout and the route in `QUICK_LOG_FORM_ROUTES`.
+- **Add an icon**: add the name and its Ionicons glyph to `ICON_GLYPHS` in `AppIcon.tsx`.
+
+### Hogar and the session pet profile (change request 2026-11-24)
+
+`src/features/pet-profile/` holds the pet saved in this session (`usePetProfile()` → `petConfig: PetConfig | null`, `savePetConfig`), in memory only until UX-003 adds local storage. Hogar shows an `EmptyState` with **Configurar mascota** while `petConfig` is `null`, and otherwise the saved pet in its current display pose with the `SpeechBubble` "¡Hola! Qué bueno verte" and an **Editar mascota** link (no 3D wave animation: it would need a new GLB clip). `/pet-setup` edits a local draft (preview `PetCanvas` + `PetCustomizationPanel`); only **Guardar mascota** changes the saved pet, back discards the draft. The Hogar canvas is mounted only while Hogar is focused (`useIsFocused`), so at most one 3D canvas exists at a time; the pet feature does not know about `pet-profile` (boundary test).
+
+### Exercise greetings (change requests 2026-11-24, second and third rounds)
+
+On Hogar the pet greets the user by exercising. Each greeting lasts 3.2 s and the exercises rotate in this order: **wave** (right arm out to the side waving, two hops), **jumping jacks** (3 reps, arms open in a T and legs open with a hop), **high knees** (6 alternating knee lifts, 3 per leg, with the opposite arm forward), **lateral raises** (3 reps, both arms raised to the sides). The bubble names the exercise. Between greetings the pet bounces lightly and wags its tail. It is animated in code, without a new GLB or animation mixer:
+
+- `src/features/pet/rendering/animation/petMotion.ts`: pure `computePetMotion` per exercise (side-symmetric pose: arm raise/swing, hand wave, leg spread/lift, knee bend, hop, tail wag; ease in/out; idle; reduced motion keeps limbs, removes hops and tail).
+- `applyPetMotion.ts`: drives arms, right hand, thighs, knees and tail with the rig axes recorded in `docs/pet-model-production-spec.md`, on top of the display pose captured per instance; models without bones (procedural fallback) only hop. Each exercise is asserted on every bundled GLB.
+- `PetAnimation` (mutable greeting clock read in `useFrame`), `src/utils/useReduceMotion.ts` (system setting: no hops, bounce or tail; also disables the bubble pop).
+- `PetCanvas` opt-in props: `animated` (default `false`, so `/pet-setup` and diagnostics stay static), `exercise` (default `wave`), `greetingKey` (replays the exercise) and `onPetPress` (tap competing with the rotation drag via `useCompetingGestures`).
+- Hogar (`exerciseSequence.ts`): the pet moves on to the next exercise every 6 s while Hogar is focused and on each tap (a tap restarts the 6 s, `useExerciseRotation`), with the phrase of `strings.home.exercisePhrases`; tapping also plays a light vibration (`src/utils/haptics.ts`, `expo-haptics`, skipped on web); the first greeting of the Hogar screen also vibrates once; **¡Vamos a entrenar!** opens `/log/workout`.
+- Bubble (user report 2026-11-24, the phrase above the canvas went unnoticed): the `SpeechBubble` is overlaid on the pet area just above the pet's ears (`home-greeting-overlay`, `pointerEvents="none"` so taps reach the pet), has an accent border and pops in (spring scale 0.8 → 1 plus fade, `animateOnChange`) on every new phrase; no pop with reduce motion. The bubble is rendered only with the canvas (never over an empty pet area behind a modal form). The bubble is not a live region (it changes every 6 s); a tap on the pet announces the new phrase once with `AccessibilityInfo.announceForAccessibility`.
+
+### Quick log session store
+
+`useQuickLog()` exposes `entries`, `countByKind`, `addEntry`, the menu state and `savedSignal`. Entries live in memory for the current session only (each form says so) and are the read API UX-004 will use; the entry contract is documented in `docs/data-model.md`. The quick log never persists, sends or logs entries (enforced by `src/features/quick-log/__tests__/architectureBoundaries.test.ts`).
+
+Form behavior (`useQuickLogForm`): validation on **Guardar** with focus moved to the first invalid field; one entry per submission (a second tap is ignored); on success the form closes, the previous screen is shown and the "Registro guardado" banner appears for 4 s and is announced once (`announceForAccessibility`; the banner has no alert role). Integer fields (calories, water, steps, minutes) also accept Spanish thousands separators: "1.500" is 1500 (`parseGroupedInteger`), while "1.5", "1,500" and "0.250" stay non-integers; decimal fields keep the dot or comma as decimal separator. **Cancelar** and the Android back button share one path: an edited form asks "¿Descartar este registro?" through `usePreventRemove`. The menu opens the form after the sheet closes (iOS `onDismiss`, with a 1 s safety timer; 350 ms on Android and web). Back controls and forms leave through `leaveScreen`, which opens Hogar when there is no previous screen.
+
+### UX-002 validation evidence
+
+| Platform | Runtime | Result |
+| --- | --- | --- |
+| Automated | Jest 64 suites / 739 tests (`renderRouter` navigation, pet setup, exercise greetings and form flows, exercise poses and hand visibility on the three GLBs, primitives, contrast, token usage, boundaries, validators), `tsc`, `expo lint`, `expo export --platform ios` | PASS (2026-11-24, after the exercise greetings change request) |
+| Dependencies | `expo install --check`, `expo-doctor` | **FAIL, pre-existing**: 19/20; 13 SDK 58 patch releases newer than the installed ones (published after the 2026-11-05 baseline). `@expo/vector-icons` 15.0.2 matches the SDK. To be updated in a separate change |
+| Web (development only) | headless Chromium 390x844 and 320x568 | 32/32 smoke checks PASS; pet setup flow 12/13 (the remaining check reads `aria-selected`, which react-native-web does not emit for `role=button`; the selection was confirmed on a screenshot and by Jest); 0 console errors. Does not count as device validation |
+| iOS | Expo Go SDK 58, iPhone 12 Pro Max, iOS 26.6.2 | **PASS (2026-11-23, user statement)**: tabs, register menu, five forms (invalid, valid, cancel edited), banner, secondary screens, 3D pet on Hogar after tab switches, light scheme in dark mode, large text. VoiceOver NOT TESTED; frame rate and battery NOT MEASURED. **Pet setup change request (2026-11-24): PENDING** device run |
+| Android | none | **NOT VALIDATED** (no physical device) |
+
+Bug found by the web smoke run and fixed: `AccessibilityInfo.sendAccessibilityEvent` does not exist in react-native-web, so an invalid submit threw and left **Guardar** disabled; focus is now guarded and the submitting state is always released.
+
+### UX-002 limitations
+
+- **No persistence**: quick log entries are lost on restart (UX-003 adds local storage).
+- **Light scheme only**; no dark palette yet.
+- **No pet persistence**: the saved pet is forgotten on restart and Hogar shows **Configurar mascota** again (UX-003).
+- **Exercise animation is code-driven**: procedural joint rotations; hand-authored Blender clips would look more natural. Arm raises are capped at 95° because, with the chibi proportions (short arms, head wider than the shoulders), higher hands disappear behind the head (seen on the iPhone; guarded by a visibility test on every GLB); the overhead press was replaced by lateral raises. Feet are not locked to the ground (spread legs lift the feet slightly; hops hide it), so squats are not offered. Phrases are fixed, not based on the user progress (UX-004). The tap gesture is only covered by the device run (Jest has no GL context).
+- **Canvas remount**: the Hogar canvas remounts on every return to Hogar (GLB cache reused); its cost on the iPhone is not measured yet.
+- **Small phones**: at 320 pt wide the `/pet-setup` preview is small because the customization panel takes most of the height; the panel scrolls.
+- **Saved banner** overlaps the screen title for its 4 seconds.
+- `renderRouter` installs a Reanimated mock without `isSharedValue`, which Gesture Handler 3 needs; navigation tests therefore mock `PetCanvas` and the GLB diagnostics screen (the pet module keeps its own tests).
+- Typed routes (`.expo/types/router.d.ts`, git-ignored) are regenerated by `npx expo start`; run it once after adding routes, before `tsc`.
+
 ## Architecture
+
+App-level modules (UX-002):
+
+```text
+src/
+├── app/                              # Expo Router routes only (thin files, see "Route map")
+├── theme/                            # design tokens, contrast functions and declared pairs, useTheme
+├── components/
+│   ├── ui/                           # typed primitives (no expo-router, no feature imports)
+│   └── navigation/                   # tab bar, register button, links, section and secondary screens
+├── features/
+│   ├── pet/                          # 3D pet (below)
+│   └── quick-log/
+│       ├── domain/                   # entry types, field rules, validators, reducer (no react / react-native)
+│       ├── state/QuickLogProvider.tsx
+│       ├── components/               # menu, menu host, saved banner, form layout, useQuickLogForm, forms/
+│       └── index.ts
+├── i18n/es.ts                        # Spanish user-facing strings
+├── utils/parseDecimal.ts             # comma/dot decimal parsing, grouped integers ("1.500")
+└── test/                             # cross-cutting tests (navigation flows, token usage, boundaries)
+```
+
+Pet feature:
 
 ```text
 src/features/pet/
@@ -371,3 +494,7 @@ Boundary rules (enforced by `src/features/pet/__tests__/architectureBoundaries.t
 ## Licenses of the 3D dependencies
 
 `three` (MIT), `@react-three/fiber` (MIT), `expo-gl` (MIT), `react-native-gesture-handler` (MIT). Verify with `npm ls` and each package's `LICENSE` before release.
+
+## Licenses of the UI dependencies
+
+`@expo/vector-icons` 15.0.2 (MIT; bundles the Ionicons font, MIT) and `expo-haptics` 58.0.8 (MIT), added by UX-002; both are part of Expo Go. `expo-router`, `react-native-safe-area-context` and `expo-status-bar` (MIT) were already installed.
